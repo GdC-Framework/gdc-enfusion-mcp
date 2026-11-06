@@ -17,6 +17,11 @@ def game_path() -> Path:
     return Path(os.environ.get("ENFUSION_GAME_PATH", DEFAULT_GAME_PATH))
 
 
+def net_api() -> tuple[str, int]:
+    """Workbench Net API address (ENFUSION_WORKBENCH_HOST / ENFUSION_WORKBENCH_PORT override)."""
+    return os.environ.get("ENFUSION_WORKBENCH_HOST", "127.0.0.1"), int(os.environ.get("ENFUSION_WORKBENCH_PORT", "5775"))
+
+
 def data_dir() -> Path:
     """Scraped data directory holding wiki/ and api/ (ENFUSION_DATA_DIR overrides)."""
     return Path(os.environ.get("ENFUSION_DATA_DIR", DEFAULT_DATA_DIR))

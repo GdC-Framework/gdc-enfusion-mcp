@@ -7,7 +7,7 @@ Tools are registered by the block modules (see PLAN.md, blocks 1 to 5).
 from mcp.server.mcpserver import MCPServer
 
 from enfusion_mcp import __version__
-from enfusion_mcp.tools import api, game, wiki
+from enfusion_mcp.tools import api, game, wb_admin, wiki
 
 INSTRUCTIONS = (
     "Basic services for Arma Reforger / Enfusion. Each tool does one operation; "
@@ -21,6 +21,7 @@ def create_server() -> MCPServer:
     game.register(server)
     wiki.register(server)
     api.register(server)
+    wb_admin.register(server)
     return server
 
 

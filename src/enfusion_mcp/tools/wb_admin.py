@@ -1,0 +1,186 @@
+"""Block 4 (part 1): Workbench management — status, recent projects, handler scripts, launch.
+
+None of these tools closes or restarts Workbench: unsaved work would be lost.
+When a restart is needed, the tool says so and the user does it.
+"""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+from typing import Annotated
+
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from pydantic import Field
+
+from enfusion_mcp import config
+from enfusion_mcp.workbench import local
+from enfusion_mcp.workbench.client import NetApi, WorkbenchApiError, WorkbenchError, WorkbenchUnavailable
+
+READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+WRITES = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+DELETES = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False)
+
+PUBLISH_WARNING = "Remove them with wb_handlers_remove before publishing the mod."
+
+
+def net_api() -> NetApi:
+    host, port = config.net_api()
+    return NetApi(host, port)
+
+
+def probe(api: NetApi) -> dict:
+    """Net API state: {'net_api': bool, 'projects': [...], 'handlers': bool, 'mode': str, 'error': str}."""
+    out = {"net_api": False, "projects": [], "handlers": False, "mode": "", "error": ""}
+    try:
+        res = api.call("GetLoadedProjects", timeout=3)
+        out["net_api"] = True
+        out["projects"] = res.get("projects") or []
+    except WorkbenchUnavailable:
+        return out
+    except WorkbenchError as e:
+        out["error"] = f"GetLoadedProjects: {e}"
+    try:
+        res = api.call("EMCP_WB_Ping", timeout=3)
+        out["net_api"] = True
+        out["handlers"] = True
+        out["mode"] = str(res.get("mode", ""))
+    except WorkbenchApiError as e:
+        if not e.missing_function:
+            out["error"] = f"EMCP_WB_Ping: {e}"
+    except WorkbenchError as e:
+        out["error"] = out["error"] or f"EMCP_WB_Ping: {e}"
+    return out
+
+
+def _gproj(path: str) -> Path:
+    p = Path(path)
+    if p.suffix.lower() != ".gproj" or not p.is_file():
+        raise ToolError(f"Not an existing .gproj file: {path}")
+    return p
+
+
+def status() -> str:
+    procs = local.running_processes()
+    host, port = config.net_api()
+    p = probe(net_api())
+    lines = ["Workbench process: " + (", ".join(f"{n} (pid {i})" for n, i in procs) if procs else "not running")]
+    lines.append(f"Net API {host}:{port}: " + ("answering" if p["net_api"] else "not answering"))
+    if p["projects"]:
+        lines.append("Loaded projects: " + ", ".join(map(str, p["projects"])))
+    if p["net_api"]:
+        lines.append("EnfusionMCP handler scripts: " + (f"loaded (mode: {p['mode']})" if p["handlers"]
+                                                       else "not loaded in the open project"))
+    if p["error"]:
+        lines.append(f"Note: {p['error']}")
+    if procs and not p["net_api"]:
+        lines.append("Workbench runs but its Net API does not answer: it may still be loading, be on its project "
+                     "selection screen, or have the Net API disabled (File > Options > General > Net API).")
+    return "\n".join(lines)
+
+
+def recent() -> str:
+    projects = local.recent_projects()
+    if not projects:
+        return f"No recent-projects list found in {local.profile_dir()}."
+    lines = ["Workbench recent projects (most recent first):"]
+    for p in projects:
+        state = local.handlers_state(p.parent) if p.is_file() else None
+        tag = "missing file" if state is None else f"handlers {state}"
+        lines.append(f"  {p}  [{tag}]")
+    return "\n".join(lines)
+
+
+def handlers_install(gproj_path: str) -> str:
+    gproj = _gproj(gproj_path)
+    target, saved, n = local.install_handlers(gproj.parent)
+    lines = [f"Installed {n} handler scripts in {target}."]
+    if saved:
+        lines.append(f"Previous content saved to {saved}.")
+    lines.append(PUBLISH_WARNING)
+    if local.running_processes():
+        lines.append("Workbench is running: the scripts compile only when it opens the project again. "
+                     "Save your work and restart Workbench yourself.")
+    return "\n".join(lines)
+
+
+def handlers_remove(gproj_path: str) -> str:
+    gproj = _gproj(gproj_path)
+    if local.handlers_state(gproj.parent) == "absent":
+        return f"No handler scripts in {local.handlers_dir(gproj.parent)}: nothing to remove."
+    target, saved = local.remove_handlers(gproj.parent)
+    return f"Removed {target} (saved to {saved})."
+
+
+def launch(gproj_path: str, wait_seconds: int = 90) -> str:
+    gproj = _gproj(gproj_path)
+    procs = local.running_processes()
+    if procs:
+        raise ToolError("Workbench is already running (" + ", ".join(f"pid {i}" for _, i in procs) + "). "
+                        "This tool never closes it; use wb_status, or close it yourself first.")
+    handlers = local.handlers_state(gproj.parent)
+    pid = local.launch(gproj, config.game_path())
+    api, deadline, p = net_api(), time.monotonic() + wait_seconds, {}
+    while time.monotonic() < deadline:
+        time.sleep(3)
+        p = probe(api)
+        if p["net_api"] and (p["handlers"] or handlers == "absent"):
+            break
+    lines = [f"Started Workbench (pid {pid}) on {gproj}."]
+    if not p.get("net_api"):
+        lines.append(f"The Net API did not answer within {wait_seconds} s (still loading, or Net API disabled). "
+                     "Check later with wb_status.")
+    elif p["handlers"]:
+        lines.append(f"Net API answering, handler scripts loaded (mode: {p['mode']}).")
+    else:
+        lines.append("Net API answering; handler scripts " + ("not installed in this mod (wb_handlers_install)."
+                     if handlers == "absent" else "installed but not loaded yet: check the script compilation "
+                     "in the Workbench console, then wb_status."))
+    if handlers != "absent":
+        lines.append(PUBLISH_WARNING)
+    return "\n".join(lines)
+
+
+def register(server: MCPServer) -> None:
+    @server.tool(annotations=READ_ONLY)
+    def wb_status() -> str:
+        """Report Workbench state: running processes, whether the Net API answers, loaded projects,
+        whether the EnfusionMCP handler scripts are loaded, and the editor mode. Changes nothing."""
+        return status()
+
+    @server.tool(annotations=READ_ONLY)
+    def wb_recent_projects() -> str:
+        """List Workbench's recent projects (.gproj paths, most recent first) with, for each, whether the
+        EnfusionMCP handler scripts are installed in that mod (absent / current / different)."""
+        return recent()
+
+    @server.tool(annotations=WRITES)
+    def wb_handlers_install(
+        gproj_path: Annotated[str, Field(description="Path of the mod's .gproj file.")],
+    ) -> str:
+        """Copy the EnfusionMCP handler scripts (Net API handlers used by the wb_* tools) into
+        <mod>/Scripts/WorkbenchGame/EnfusionMCP/, replacing any previous copy after a backup.
+
+        They compile when Workbench opens the project; a running Workbench must be
+        restarted by the user. They must be removed before publishing.
+        """
+        return handlers_install(gproj_path)
+
+    @server.tool(annotations=DELETES)
+    def wb_handlers_remove(
+        gproj_path: Annotated[str, Field(description="Path of the mod's .gproj file.")],
+    ) -> str:
+        """Delete <mod>/Scripts/WorkbenchGame/EnfusionMCP/ (after a backup), and WorkbenchGame/ if it is
+        left empty. Do this before publishing the mod."""
+        return handlers_remove(gproj_path)
+
+    @server.tool(annotations=WRITES)
+    def wb_launch(
+        gproj_path: Annotated[str, Field(description="Path of the .gproj to open (see wb_recent_projects).")],
+        wait_seconds: Annotated[int, Field(ge=0, le=300, description="How long to wait for the Net API.")] = 90,
+    ) -> str:
+        """Start Workbench on one project and wait for its Net API. Refuses if Workbench is already
+        running (it never closes or restarts it). Does not install the handler scripts."""
+        return launch(gproj_path, wait_seconds)

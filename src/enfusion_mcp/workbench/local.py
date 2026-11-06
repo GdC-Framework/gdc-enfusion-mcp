@@ -1,0 +1,121 @@
+"""Local side of Workbench: executable, running process, recent projects, handler scripts.
+
+Handler scripts (handlers/*.c, Enforce NetApiHandler classes) come from the TS
+server (enfusion-mcp, commit 02673e2). They only work when compiled inside the
+project Workbench has open, so they are copied into
+<mod>/Scripts/WorkbenchGame/EnfusionMCP/ and must be removed before publishing.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+from enfusion_mcp.backup import backup
+
+EXE_NAME = "ArmaReforgerWorkbenchSteamDiag.exe"
+HANDLER_DIR = Path(__file__).parent / "handlers"
+HANDLER_SUBPATH = Path("Scripts") / "WorkbenchGame" / "EnfusionMCP"
+TOOLS_APP_ID = "1874910"  # Steam app id of Arma Reforger Tools
+DEFAULT_TOOLS_PATH = r"C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger Tools"
+
+
+def tools_path() -> Path:
+    return Path(os.environ.get("ENFUSION_WORKBENCH_PATH", DEFAULT_TOOLS_PATH))
+
+
+def find_exe() -> Path | None:
+    root = tools_path()
+    for p in (root / "Workbench" / EXE_NAME, root / EXE_NAME):
+        if p.is_file():
+            return p
+    return None
+
+
+def running_processes() -> list[tuple[str, int]]:
+    """(image name, pid) of running Workbench processes (Windows tasklist)."""
+    try:
+        out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True,
+                             encoding="mbcs", errors="replace", timeout=15).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    procs = []
+    for line in out.splitlines():
+        parts = [p.strip('"') for p in line.split('","')]
+        if len(parts) >= 2 and parts[0].lower().startswith("armareforgerworkbench"):
+            procs.append((parts[0], int(parts[1]) if parts[1].isdigit() else -1))
+    return procs
+
+
+def profile_dir() -> Path:
+    return Path.home() / "Documents" / "My Games" / "ArmaReforgerWorkbench" / "profile"
+
+
+def recent_projects() -> list[Path]:
+    """Workbench's recent-projects list (most recent first), from profile/.projectList_app1874910_*.conf."""
+    lists = sorted(profile_dir().glob(f".projectList_app{TOOLS_APP_ID}_*.conf"),
+                   key=lambda p: p.stat().st_mtime, reverse=True)
+    if not lists:
+        return []
+    text = lists[0].read_text(encoding="utf-8", errors="replace")
+    return [Path(m) for m in re.findall(r'FilePath\s+"([^"]+)"', text)]
+
+
+def handler_files() -> list[Path]:
+    return sorted(HANDLER_DIR.glob("*.c"))
+
+
+def handlers_dir(mod_dir: Path) -> Path:
+    return Path(mod_dir) / HANDLER_SUBPATH
+
+
+def handlers_state(mod_dir: Path) -> str:
+    """'absent', 'current' (same files as bundled) or 'different'."""
+    d = handlers_dir(mod_dir)
+    if not d.is_dir():
+        return "absent"
+    installed = {p.name: p.read_bytes() for p in d.glob("*.c")}
+    bundled = {p.name: p.read_bytes() for p in handler_files()}
+    return "current" if installed == bundled else "different"
+
+
+def install_handlers(mod_dir: Path) -> tuple[Path, Path | None, int]:
+    """Copy the handler scripts into the mod. Returns (target dir, backup folder, file count)."""
+    mod_dir = Path(mod_dir)
+    target = handlers_dir(mod_dir)
+    saved = backup([target], "handlers_install")
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True)
+    files = handler_files()
+    for f in files:
+        shutil.copy2(f, target / f.name)
+    return target, saved, len(files)
+
+
+def remove_handlers(mod_dir: Path) -> tuple[Path, Path | None]:
+    """Delete <mod>/Scripts/WorkbenchGame/EnfusionMCP (after a backup) and WorkbenchGame if left empty."""
+    target = handlers_dir(Path(mod_dir))
+    saved = backup([target], "handlers_remove")
+    if target.exists():
+        shutil.rmtree(target)
+        parent = target.parent
+        if parent.is_dir() and not any(parent.iterdir()):
+            parent.rmdir()
+    return target, saved
+
+
+def launch(gproj: Path, game_dir: Path) -> int:
+    """Start Workbench on a project (detached). Returns the process id."""
+    exe = find_exe()
+    if exe is None:
+        raise FileNotFoundError(f"{EXE_NAME} not found under {tools_path()} (set ENFUSION_WORKBENCH_PATH).")
+    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    # The game directory as working directory lets Workbench resolve the base game addons.
+    proc = subprocess.Popen([str(exe), "-gproj", str(gproj)], cwd=str(game_dir) if game_dir.is_dir() else None,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            creationflags=flags, close_fds=True)
+    return proc.pid

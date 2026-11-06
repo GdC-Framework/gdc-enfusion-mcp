@@ -21,3 +21,6 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-p anyio"
+
+[tool.setuptools.package-data]
+"enfusion_mcp.workbench" = ["handlers/*.c"]
