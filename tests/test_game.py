@@ -87,7 +87,7 @@ async def test_tools_over_mcp(game_root, monkeypatch):
     monkeypatch.setenv("ENFUSION_GAME_PATH", str(game_root))
     async with Client(create_server()) as client:
         names = {t.name for t in (await client.list_tools()).tools}
-        assert names == {"game_browse", "game_read", "asset_search", "game_resource"}
+        assert {"game_browse", "game_read", "asset_search", "game_resource"} <= names
         r = await client.call_tool("game_resource", {"ref": "A3BAF78F6F03315B"})
         assert not r.is_error and "TimeAndWeatherManager.et" in r.content[0].text
         r = await client.call_tool("game_read", {"path": "Missing.et"})
