@@ -88,6 +88,15 @@ def decode_response(buf: bytes) -> dict:
     return data if isinstance(data, dict) else {"result": data}
 
 
+def _clean(value):
+    """Drop the empty strings Enforce's JSON writer puts between objects of an array."""
+    if isinstance(value, list):
+        return [_clean(v) for v in value if not (v == "" and any(isinstance(x, dict) for x in value))]
+    if isinstance(value, dict):
+        return {k: _clean(v) for k, v in value.items()}
+    return value
+
+
 @dataclass(frozen=True)
 class NetApi:
     host: str = "127.0.0.1"
@@ -122,4 +131,12 @@ class NetApi:
             raise WorkbenchTimeout(f'Workbench did not answer "{api_func}" within {timeout:g} s.') from e
         except OSError as e:
             raise WorkbenchError(f"Connection error: {e}") from e
-        return decode_response(b"".join(chunks))
+        return _clean(decode_response(b"".join(chunks)))
+
+    def handler(self, api_func: str, params: dict | None = None, timeout: float = 15.0) -> dict:
+        """Call an EnfusionMCP handler script: they report failures as {"status": "error", "message": ...}
+        inside an "Ok" answer, which this turns into WorkbenchApiError."""
+        res = self.call(api_func, params, timeout)
+        if str(res.get("status", "")).lower() == "error":
+            raise WorkbenchApiError(res.get("message") or f"{api_func} failed")
+        return res

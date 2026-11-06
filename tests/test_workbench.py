@@ -12,7 +12,7 @@ from enfusion_mcp.workbench import client as wb, local
 @pytest.fixture
 def fake(monkeypatch):
     srv = FakeWorkbench({
-        "GetLoadedProjects": lambda p: {"projects": ["ArmaReforger", "MyMod"]},
+        "GetLoadedProjects": lambda p: {"Loaded Projects": ["ArmaReforger", "MyMod"]},
         "EMCP_WB_Ping": lambda p: {"status": "ok", "mode": "edit"},
         "Fails": lambda p: "Error: something broke",
     })
@@ -39,7 +39,7 @@ def test_decode_errors():
 
 def test_call_round_trip(fake):
     api = wb.NetApi(port=fake.port)
-    assert api.call("GetLoadedProjects") == {"projects": ["ArmaReforger", "MyMod"]}
+    assert api.call("GetLoadedProjects") == {"Loaded Projects": ["ArmaReforger", "MyMod"]}
     client, ctype, params = fake.requests[-1]
     assert (client, ctype, params["APIFunc"]) == ("EnfusionPy", "JsonRPC", "GetLoadedProjects")
     with pytest.raises(wb.WorkbenchApiError) as e:

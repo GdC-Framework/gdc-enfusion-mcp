@@ -37,7 +37,8 @@ def probe(api: NetApi) -> dict:
     try:
         res = api.call("GetLoadedProjects", timeout=3)
         out["net_api"] = True
-        out["projects"] = res.get("projects") or []
+        # Answered by the Enfusion Blender Tools script LoadedProjects.c (base game).
+        out["projects"] = res.get("Loaded Projects") or []
     except WorkbenchUnavailable:
         return out
     except WorkbenchError as e:
