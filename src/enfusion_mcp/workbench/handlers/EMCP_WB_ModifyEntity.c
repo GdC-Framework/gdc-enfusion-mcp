@@ -176,15 +176,23 @@ class EMCP_WB_ModifyEntity : NetApiHandler
 
 			api.BeginEntityAction("Rotate entity via NetAPI");
 
+			// enfusion-py: the entity variable is "angles" (a vector); the former
+			// angleX/angleY/angleZ keys do not exist, so nothing rotated.
+			bool rotated = false;
 			BaseContainer entContainer = entSrc.ToBaseContainer();
 			if (entContainer)
 			{
-				api.SetVariableValue(entContainer, null, "angleX", angles[0].ToString());
-				api.SetVariableValue(entContainer, null, "angleY", angles[1].ToString());
-				api.SetVariableValue(entContainer, null, "angleZ", angles[2].ToString());
+				string anglesStr = angles[0].ToString() + " " + angles[1].ToString() + " " + angles[2].ToString();
+				rotated = api.SetVariableValue(entContainer, null, "angles", anglesStr);
 			}
 
 			api.EndEntityAction();
+			if (!rotated)
+			{
+				resp.status = "error";
+				resp.message = "SetVariableValue(angles) returned false";
+				return resp;
+			}
 			resp.status = "ok";
 			resp.message = "Entity rotated to " + req.value;
 		}

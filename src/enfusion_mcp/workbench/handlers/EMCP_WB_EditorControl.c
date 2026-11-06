@@ -79,10 +79,10 @@ class EMCP_WB_EditorControl : NetApiHandler
 		}
 		else if (req.action == "saveAs")
 		{
-			// WorldEditor does not expose SaveAs directly; fall back to Save
-			bool saved = worldEditor.Save();
-			resp.status = "ok";
-			resp.message = "SaveAs not available, used Save instead";
+			// enfusion-py: WorldEditor has no "save as". The former fallback to Save()
+			// silently overwrote the open world, so refuse instead.
+			resp.status = "error";
+			resp.message = "saveAs is not supported: WorldEditor has no save-as; nothing was saved";
 		}
 		else if (req.action == "undo")
 		{

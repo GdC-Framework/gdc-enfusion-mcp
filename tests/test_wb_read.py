@@ -28,8 +28,7 @@ def fake(monkeypatch):
         "EMCP_WB_GetEntity": lambda p: {"status": "ok", "name": "Lighting", "className": "GenericWorldLightEntity",
                                         "position": "0 0 0", "rotation": "-30 -90 0", "layerID": 0, "subScene": 0,
                                         "componentCount": 0, "varCount": 3,
-                                        "properties": ["", {"name": "Flags", "value": "0x3 0"}, "",
-                                                       {"name": "EOnFrame", "value": ""}]},
+                                        "properties": ["", {"name": "Flags", "value": "0x3 0"}]},
         "EMCP_WB_ModifyEntity": modify,
         "EMCP_WB_Prefabs": lambda p: {"status": "ok", "ancestorPath": "{5B2B348D9520F7C7}Prefabs/World/Lighting.et"},
         "EMCP_WB_Terrain": lambda p: {"status": "error", "message": "GetTerrainBounds returned false"}

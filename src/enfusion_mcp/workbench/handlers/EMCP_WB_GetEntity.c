@@ -179,18 +179,19 @@ class EMCP_WB_GetEntity : NetApiHandler
 			resp.rotation = "0 0 0";
 		}
 
-		// Collect variables/properties
+		// Collect variables set directly on this entity, with their current value.
+		// enfusion-py: the former version returned GetDefaultAsString (the class default),
+		// not the entity's value, and the first 50 variables whatever their state.
 		int numVars = entSrc.GetNumVars();
 		resp.varCount = numVars;
-		int maxVars = numVars;
-		if (maxVars > 50)
-			maxVars = 50; // Cap to prevent oversized responses
 
-		for (int v = 0; v < maxVars; v++)
+		for (int v = 0; v < numVars; v++)
 		{
 			string varName = entSrc.GetVarName(v);
+			if (!entSrc.IsVariableSetDirectly(varName))
+				continue;
 			string varVal;
-			entSrc.GetDefaultAsString(varName, varVal);
+			entSrc.Get(varName, varVal);
 			resp.m_aVarNames.Insert(varName);
 			resp.m_aVarValues.Insert(varVal);
 		}

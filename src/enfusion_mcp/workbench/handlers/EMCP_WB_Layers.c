@@ -1,9 +1,10 @@
 /**
- * EMCP_WB_Layers.c - Layer management handler
+ * EMCP_WB_Layers.c - Layer handler (enfusion-py version, WorldEditorAPI 1.9 sub-scene layers)
  *
- * Actions: list, getActive, setVisible, getEntityLayer
- * Layer operations in WorldEditorAPI are limited in the public API.
- * Layers are identified by IDs from IEntitySource.GetLayerID().
+ * Read actions : list, getActive, getEntityLayer
+ * Write actions: create, createFolder, rename, delete, setActive, setParent, moveEntity
+ * Layers and folders are identified by their path in the sub-scene (e.g. "default/MyLayer").
+ * subScene < 0 means the current sub-scene.
  *
  * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Layers"
  */
@@ -13,14 +14,18 @@ class EMCP_WB_LayersRequest : JsonApiStruct
 	string action;
 	int subScene;
 	string entityName;
-	bool visible;
+	string path;
+	string name;
+	string parentPath;
 
 	void EMCP_WB_LayersRequest()
 	{
 		RegV("action");
 		RegV("subScene");
 		RegV("entityName");
-		RegV("visible");
+		RegV("path");
+		RegV("name");
+		RegV("parentPath");
 		subScene = -1;
 	}
 }
@@ -32,9 +37,12 @@ class EMCP_WB_LayersResponse : JsonApiStruct
 	string action;
 	int currentSubScene;
 	int layerID;
+	string path;
+	string activeLayer;
 
-	// Layer data collected for list
-	ref array<int> m_aLayerIDs;
+	ref array<string> m_aPaths;
+	ref array<int> m_aIds;
+	ref array<bool> m_aVisible;
 	ref array<int> m_aEntityCounts;
 
 	void EMCP_WB_LayersResponse()
@@ -44,20 +52,26 @@ class EMCP_WB_LayersResponse : JsonApiStruct
 		RegV("action");
 		RegV("currentSubScene");
 		RegV("layerID");
+		RegV("path");
+		RegV("activeLayer");
 
-		m_aLayerIDs = {};
+		m_aPaths = {};
+		m_aIds = {};
+		m_aVisible = {};
 		m_aEntityCounts = {};
 	}
 
 	override void OnPack()
 	{
-		if (m_aLayerIDs.Count() > 0)
+		if (m_aPaths.Count() > 0)
 		{
 			StartArray("layers");
-			for (int i = 0; i < m_aLayerIDs.Count(); i++)
+			for (int i = 0; i < m_aPaths.Count(); i++)
 			{
 				StartObject("");
-				StoreInteger("layerID", m_aLayerIDs[i]);
+				StoreString("path", m_aPaths[i]);
+				StoreInteger("layerID", m_aIds[i]);
+				StoreBoolean("visible", m_aVisible[i]);
 				StoreInteger("entityCount", m_aEntityCounts[i]);
 				EndObject();
 			}
@@ -68,6 +82,18 @@ class EMCP_WB_LayersResponse : JsonApiStruct
 
 class EMCP_WB_Layers : NetApiHandler
 {
+	static IEntitySource FindEntityByName(WorldEditorAPI api, string entityName)
+	{
+		int count = api.GetEditorEntityCount();
+		for (int i = 0; i < count; i++)
+		{
+			IEntitySource candidate = api.GetEditorEntity(i);
+			if (candidate && candidate.GetName() == entityName)
+				return candidate;
+		}
+		return null;
+	}
+
 	override JsonApiStruct GetRequest()
 	{
 		return new EMCP_WB_LayersRequest();
@@ -95,87 +121,152 @@ class EMCP_WB_Layers : NetApiHandler
 			return resp;
 		}
 
-		resp.currentSubScene = api.GetCurrentSubScene();
+		int sub = req.subScene;
+		if (sub < 0)
+			sub = api.GetCurrentSubScene();
+		resp.currentSubScene = sub;
+		resp.activeLayer = api.GetActiveSubsceneLayer(sub);
 
 		if (req.action == "list")
 		{
-			// Enumerate layers by scanning all entities and collecting unique layer IDs
+			// Entity count per layer id
+			map<int, int> counts = new map<int, int>();
 			int entityCount = api.GetEditorEntityCount();
-			map<int, int> layerCounts = new map<int, int>();
-
-			for (int i = 0; i < entityCount; i++)
+			for (int e = 0; e < entityCount; e++)
 			{
-				IEntitySource entSrc = api.GetEditorEntity(i);
-				if (!entSrc)
+				IEntitySource entSrc = api.GetEditorEntity(e);
+				if (!entSrc || entSrc.GetSubScene() != sub)
 					continue;
-
 				int lid = entSrc.GetLayerID();
-				if (layerCounts.Contains(lid))
-				{
-					int current = layerCounts.Get(lid);
-					layerCounts.Set(lid, current + 1);
-				}
+				if (counts.Contains(lid))
+					counts.Set(lid, counts.Get(lid) + 1);
 				else
-				{
-					layerCounts.Set(lid, 1);
-				}
+					counts.Set(lid, 1);
 			}
 
-			// Output collected layers
-			for (int k = 0; k < layerCounts.Count(); k++)
+			array<string> paths = {};
+			api.GetSubsceneFolders(sub, paths);
+			foreach (string p : paths)
 			{
-				int layerKey = layerCounts.GetKey(k);
-				int layerCount = layerCounts.GetElement(k);
-				resp.m_aLayerIDs.Insert(layerKey);
-				resp.m_aEntityCounts.Insert(layerCount);
+				int id = api.GetSubsceneLayerId(sub, p);
+				int n = 0;
+				if (counts.Contains(id))
+					n = counts.Get(id);
+				resp.m_aPaths.Insert(p);
+				resp.m_aIds.Insert(id);
+				resp.m_aVisible.Insert(api.IsSubsceneLayerVisible(sub, p));
+				resp.m_aEntityCounts.Insert(n);
 			}
-
 			resp.status = "ok";
-			resp.message = "Found " + layerCounts.Count().ToString() + " layers across " + entityCount.ToString() + " entities";
+			resp.message = "Found " + paths.Count().ToString() + " layers and folders";
 		}
 		else if (req.action == "getActive")
 		{
-			resp.currentSubScene = api.GetCurrentSubScene();
 			resp.status = "ok";
-			resp.message = "Current sub-scene: " + resp.currentSubScene.ToString();
+			resp.message = "Active layer: " + resp.activeLayer;
 		}
-		else if (req.action == "getEntityLayer")
+		else if (req.action == "getEntityLayer" || req.action == "moveEntity")
 		{
 			if (req.entityName == "")
 			{
 				resp.status = "error";
-				resp.message = "entityName parameter required for getEntityLayer";
+				resp.message = "entityName required for " + req.action;
 				return resp;
 			}
-
-			int count = api.GetEditorEntityCount();
-			bool found = false;
-			for (int i = 0; i < count; i++)
-			{
-				IEntitySource entSrc = api.GetEditorEntity(i);
-				if (entSrc && entSrc.GetName() == req.entityName)
-				{
-					resp.layerID = entSrc.GetLayerID();
-					found = true;
-					break;
-				}
-			}
-
-			if (found)
-			{
-				resp.status = "ok";
-				resp.message = "Entity '" + req.entityName + "' is on layer " + resp.layerID.ToString();
-			}
-			else
+			IEntitySource found = FindEntityByName(api, req.entityName);
+			if (!found)
 			{
 				resp.status = "error";
 				resp.message = "Entity not found: " + req.entityName;
+				return resp;
 			}
+			if (req.action == "moveEntity")
+			{
+				if (req.path == "")
+				{
+					resp.status = "error";
+					resp.message = "path (target layer) required for moveEntity";
+					return resp;
+				}
+				api.BeginEntityAction("Move entity to layer via NetAPI");
+				bool moved = api.SetEntitySubsceneLayer(sub, found, req.path);
+				api.EndEntityAction();
+				if (!moved)
+				{
+					resp.status = "error";
+					resp.message = "SetEntitySubsceneLayer returned false for " + req.path;
+					return resp;
+				}
+			}
+			resp.layerID = found.GetLayerID();
+			resp.path = api.GetEntitySubsceneLayer(sub, found);
+			resp.status = "ok";
+			resp.message = "Entity '" + req.entityName + "' is on layer " + resp.path;
+		}
+		else if (req.action == "create" || req.action == "createFolder")
+		{
+			if (req.name == "")
+			{
+				resp.status = "error";
+				resp.message = "name required for " + req.action;
+				return resp;
+			}
+			string created;
+			if (req.action == "create")
+				created = api.CreateSubsceneLayer(sub, req.name, req.parentPath);
+			else
+				created = api.CreateSubsceneFolder(sub, req.name, req.parentPath);
+			if (created == "")
+			{
+				resp.status = "error";
+				resp.message = req.action + " failed for '" + req.name + "' under '" + req.parentPath + "'";
+				return resp;
+			}
+			resp.path = created;
+			resp.status = "ok";
+			resp.message = "Created " + created;
+		}
+		else if (req.action == "rename" || req.action == "delete" || req.action == "setActive" || req.action == "setParent")
+		{
+			if (req.path == "")
+			{
+				resp.status = "error";
+				resp.message = "path required for " + req.action;
+				return resp;
+			}
+			bool ok = true;
+			if (req.action == "rename")
+			{
+				if (req.name == "")
+				{
+					resp.status = "error";
+					resp.message = "name (new name) required for rename";
+					return resp;
+				}
+				ok = api.RenameSubsceneFolder(sub, req.path, req.name);
+			}
+			else if (req.action == "delete")
+				ok = api.DeleteSubsceneFolder(sub, req.path);
+			else if (req.action == "setParent")
+				ok = api.SetSubsceneFolderParent(sub, req.path, req.parentPath);
+			else
+				api.SetActiveSubsceneLayer(sub, req.path);
+
+			if (!ok)
+			{
+				resp.status = "error";
+				resp.message = req.action + " returned false for " + req.path;
+				return resp;
+			}
+			resp.path = req.path;
+			resp.activeLayer = api.GetActiveSubsceneLayer(sub);
+			resp.status = "ok";
+			resp.message = req.action + " done: " + req.path;
 		}
 		else
 		{
 			resp.status = "error";
-			resp.message = "Unknown action: " + req.action + ". Valid: list, getActive, getEntityLayer";
+			resp.message = "Unknown action: " + req.action + ". Valid: list, getActive, getEntityLayer, moveEntity, create, createFolder, rename, delete, setActive, setParent";
 		}
 
 		return resp;

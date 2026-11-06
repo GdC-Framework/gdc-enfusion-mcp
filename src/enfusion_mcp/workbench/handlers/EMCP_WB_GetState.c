@@ -25,6 +25,7 @@ class EMCP_WB_GetStateResponse : JsonApiStruct
 	bool isPrefabEditMode;
 	string boundsMin;
 	string boundsMax;
+	string worldPath;
 
 	// Selected entity names
 	ref array<string> m_aSelectedNames;
@@ -40,6 +41,7 @@ class EMCP_WB_GetStateResponse : JsonApiStruct
 		RegV("isPrefabEditMode");
 		RegV("boundsMin");
 		RegV("boundsMax");
+		RegV("worldPath");
 
 		m_aSelectedNames = {};
 	}
@@ -99,6 +101,11 @@ class EMCP_WB_GetState : NetApiHandler
 		resp.selectedCount = api.GetSelectedEntitiesCount();
 		resp.currentSubScene = api.GetCurrentSubScene();
 		resp.isPrefabEditMode = worldEditor.IsPrefabEditMode();
+
+		// enfusion-py: file of the open world, so that it can be backed up before a save
+		string openWorldPath;
+		api.GetWorldPath(openWorldPath);
+		resp.worldPath = openWorldPath;
 
 		// Terrain bounds
 		vector bMin, bMax;

@@ -123,20 +123,36 @@ class EMCP_WB_SelectEntity : NetApiHandler
 				return resp;
 			}
 
-			// Clear existing selection and select via menu action approach
-			// The API provides ClearEntitySelection and GetSelectedEntity but
-			// not AddToEntitySelection directly. We use the following workaround:
-			// Set the entity as the focused/selected entity via ExecuteAction
-			api.ClearEntitySelection();
-
-			// Workaround: Use SetVariableValue on the entity to trigger selection
-			// or use the select-all-by-name approach via menu
-			// In practice, selection can be achieved by centering on the entity
-			// Best available approach: report the entity was found and suggest
-			// using the GUI or ExecuteAction("Edit", "Select All") + filter
+			// enfusion-py: WorldEditorAPI 1.9 has SetEntitySelection / AddToEntitySelection
+			// (the former version only cleared the selection).
+			api.SetEntitySelection(entSrc);
+			api.UpdateSelectionGui();
 			resp.status = "ok";
 			resp.selectedCount = api.GetSelectedEntitiesCount();
-			resp.message = "Entity found: " + req.name + ". Note: Programmatic AddToEntitySelection not available in public API. Use EMCP_WB_ExecuteAction with Edit menu for selection.";
+			resp.message = "Selected: " + req.name;
+		}
+		else if (req.action == "add")
+		{
+			if (req.name == "")
+			{
+				resp.status = "error";
+				resp.message = "name parameter required for add action";
+				return resp;
+			}
+
+			IEntitySource addSrc = FindEntityByName(api, req.name);
+			if (!addSrc)
+			{
+				resp.status = "error";
+				resp.message = "Entity not found: " + req.name;
+				return resp;
+			}
+
+			api.AddToEntitySelection(addSrc);
+			api.UpdateSelectionGui();
+			resp.status = "ok";
+			resp.selectedCount = api.GetSelectedEntitiesCount();
+			resp.message = "Added to selection: " + req.name;
 		}
 		else if (req.action == "deselect")
 		{

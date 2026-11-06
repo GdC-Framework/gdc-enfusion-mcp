@@ -64,6 +64,19 @@ def recent_projects() -> list[Path]:
     return [Path(m) for m in re.findall(r'FilePath\s+"([^"]+)"', text)]
 
 
+def project_dirs() -> dict[str, Path]:
+    """Project ID (gproj ID, as GetLoadedProjects reports it) -> project directory, from the recent projects."""
+    out: dict[str, Path] = {}
+    for gproj in recent_projects():
+        try:
+            m = re.search(r'^\s*ID\s+"([^"]+)"', gproj.read_text(encoding="utf-8", errors="replace"), re.M)
+        except OSError:
+            continue
+        if m:
+            out.setdefault(m.group(1), gproj.parent)
+    return out
+
+
 def handler_files() -> list[Path]:
     return sorted(HANDLER_DIR.glob("*.c"))
 

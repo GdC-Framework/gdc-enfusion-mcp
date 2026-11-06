@@ -45,7 +45,9 @@ def state() -> str:
         "Mode: edit" + (" (prefab edit mode)" if s.get("isPrefabEditMode") else ""),
         f"Entities in the world: {s.get('entityCount')}",
         f"Current sub-scene: {s.get('currentSubScene')}",
-        f"Selected: {s.get('selectedCount')}" + (f" ({', '.join(s['selectedNames'])})" if s.get("selectedNames") else ""),
+        # Enforce also puts "" between the items of a string array.
+        f"Selected: {s.get('selectedCount')}" + (f" ({', '.join(n for n in s.get('selectedNames') or [] if n)})"
+                                                 if any(s.get("selectedNames") or []) else ""),
     ]
     if s.get("boundsMin"):
         lines.append(f"World bounds: {s['boundsMin']} .. {s['boundsMax']}")
@@ -76,13 +78,12 @@ def entity_get(name: str = "", index: int = -1, part: str = "details", component
     who = _who(name, index)
     if part == "details":
         r = call("EMCP_WB_GetEntity", who)
-        props = [p for p in r.get("properties") or [] if isinstance(p, dict)]
-        set_props = [p for p in props if p.get("value") not in ("", None)]
+        set_props = [p for p in r.get("properties") or [] if isinstance(p, dict)]
         lines = [f"{r.get('name') or '(unnamed)'}  ({r.get('className')})",
                  f"Position: {r.get('position')}   Rotation: {r.get('rotation')}",
                  f"Layer: {r.get('layerID')}   Sub-scene: {r.get('subScene')}   Components: {r.get('componentCount')}",
-                 f"Variables: {r.get('varCount')}; set on this entity itself ({len(set_props)}), the others "
-                 "come from its prefab or defaults (read them with part='property'):"]
+                 f"Variables set on this entity itself: {len(set_props)} of {r.get('varCount')} "
+                 "(the others come from its prefab or defaults: read them with part='property'):"]
         lines += [f"  {p['name']} = {p['value']}" for p in set_props]
         return "\n".join(lines)
     if not name:
@@ -104,7 +105,8 @@ def entity_get(name: str = "", index: int = -1, part: str = "details", component
         return f"{owner}.{prop} = {r.get('message', '')}" if part == "property" else f"{owner}.{prop}: {r.get('message', '')}"
     if part == "layer":
         r = call("EMCP_WB_Layers", {"action": "getEntityLayer", "subScene": -1, "entityName": name})
-        return f"{name}: layer {r.get('layerID')} (sub-scene {r.get('currentSubScene')})"
+        where = r.get("path") or f"id {r.get('layerID')}"
+        return f"{name}: layer {where} (sub-scene {r.get('currentSubScene')})"
     if part == "prefab":
         r = call("EMCP_WB_Prefabs", {"action": "getAncestor", "entityName": name})
         return f"{name}: prefab {r.get('ancestorPath') or '(none: not created from a prefab)'}"
@@ -113,11 +115,16 @@ def entity_get(name: str = "", index: int = -1, part: str = "details", component
 
 def layers_list() -> str:
     r = call("EMCP_WB_Layers", {"action": "list", "subScene": -1})
-    active = call("EMCP_WB_Layers", {"action": "getActive", "subScene": -1})
-    layers = r.get("layers") or []
-    lines = [f"Sub-scene {active.get('currentSubScene')}: {len(layers)} layer(s) holding entities "
-             "(the handler script reports layer ids only, not names)."]
-    lines += [f"  layer {l.get('layerID')}: {l.get('entityCount')} entities" for l in layers if isinstance(l, dict)]
+    layers = [l for l in r.get("layers") or [] if isinstance(l, dict)]
+    if layers and "path" not in layers[0]:
+        # Handler scripts older than the enfusion-py version: ids only.
+        return "\n".join([f"Sub-scene {r.get('currentSubScene')} (old handler scripts: layer ids only, "
+                          "update them with wb_handlers_install):"]
+                         + [f"  layer {l.get('layerID')}: {l.get('entityCount')} entities" for l in layers])
+    lines = [f"Sub-scene {r.get('currentSubScene')}, active layer: {r.get('activeLayer') or '(none)'}"]
+    for l in layers:
+        kind = "folder" if l.get("layerID", -1) < 0 else f"id {l['layerID']}, {l.get('entityCount')} entities"
+        lines.append(f"  {l['path']}  ({kind}{'' if l.get('visible', True) else ', hidden'})")
     return "\n".join(lines)
 
 
@@ -180,8 +187,8 @@ def register(server: MCPServer) -> None:
 
     @server.tool(annotations=READ_ONLY)
     def wb_layers_list() -> str:
-        """List the layers of the current sub-scene that hold entities, with their entity counts
-        (layer ids only: the handler script does not report layer names yet)."""
+        """List the layers and folders of the current sub-scene: path, id, entity count, visibility,
+        and the active layer."""
         return layers_list()
 
     @server.tool(annotations=READ_ONLY)
