@@ -81,7 +81,7 @@ def test_paint_simulation_then_write(proj, tmp_path):
     assert "material added to block(s) [0, 0], [1, 0], [0, 1]" in out  # tile 0; block [1, 1] already lists Rock
 
     out = tp.paint_shape("Map", TERR, "L.layer", "Area", "3", write=True)
-    assert "previous versions saved to" in out and "TMAT" in out
+    assert "previous versions saved to" in out and "TMAT" in out and "tile 0 block [0, 0]: around x 1, z 1" in out
     w = mask_of(proj, 0)
     blocks = tf.block_materials((proj / D / ".Data" / "Terrain_0.ttile").read_bytes())
     assert blocks[0] == (0, 2, 3) and blocks[5] == (0, 1, 2, 3)

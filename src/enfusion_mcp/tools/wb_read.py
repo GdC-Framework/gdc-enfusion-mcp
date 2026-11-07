@@ -129,6 +129,17 @@ def layers_list() -> str:
     return "\n".join(lines)
 
 
+def shape_points(name: str) -> str:
+    r = call("GDC_EMCP_WB_ShapePoints", {"entityName": name})
+    fmt = lambda v: f"{v.get('x', 0):.3f} {v.get('y', 0):.3f} {v.get('z', 0):.3f}"
+    anchors = [a for a in r.get("anchors") or [] if isinstance(a, dict)]
+    points = [p for p in r.get("points") or [] if isinstance(p, dict)]
+    lines = [f"{name} ({r.get('className')}, {'closed' if r.get('isClosed') else 'open'}), world x y z",
+             f"Anchors ({len(anchors)}):"] + [f"  {fmt(a)}" for a in anchors]
+    lines += [f"Engine outline ({len(points)} points):"] + [f"  {fmt(p)}" for p in points]
+    return "\n".join(lines)
+
+
 def terrain_get(what: str = "height", x: float | None = None, z: float | None = None) -> str:
     if what == "bounds":
         r = call("GDC_EMCP_WB_Terrain", {"action": "getBounds"})
@@ -191,6 +202,12 @@ def register(server: MCPServer) -> None:
         """List the layers and folders of the current sub-scene: path, id, entity count, visibility,
         and the active layer."""
         return layers_list()
+
+    @server.tool(annotations=READ_ONLY)
+    def wb_shape_points(name: Annotated[str, Field(description="Name of a polyline or spline shape entity.")]) -> str:
+        """Points of a polyline or spline shape of the open world, as the engine computes them (world x y z):
+        its anchor points and its tesselated outline (GenerateTesselatedShape, the drawn curve)."""
+        return shape_points(name)
 
     @server.tool(annotations=READ_ONLY)
     def wb_terrain_get(

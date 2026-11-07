@@ -31,6 +31,10 @@ def fake(monkeypatch):
                                         "properties": ["", {"name": "Flags", "value": "0x3 0"}]},
         "GDC_EMCP_WB_ModifyEntity": modify,
         "GDC_EMCP_WB_Prefabs": lambda p: {"status": "ok", "ancestorPath": "{5B2B348D9520F7C7}Prefabs/World/Lighting.et"},
+        "GDC_EMCP_WB_ShapePoints": lambda p: {"status": "ok", "className": "SplineShapeEntity", "isClosed": True,
+                                          "anchors": ["", {"x": 1.0, "y": 2.0, "z": 3.0}],
+                                          "points": ["", {"x": 1.0, "y": 2.0, "z": 3.0}, "", {"x": 1.5, "y": 2.0, "z": 3.25}]}
+        if p["entityName"] == "S" else {"status": "error", "message": f"Entity not found: {p['entityName']}"},
         "GDC_EMCP_WB_Terrain": lambda p: {"status": "error", "message": "GetTerrainBounds returned false"}
         if p["action"] == "getBounds" else {"status": "ok", "height": 12.5},
     })
@@ -72,3 +76,11 @@ def test_handler_error_becomes_tool_error(fake):
 def test_missing_handlers(fake):
     with pytest.raises(ToolError, match="handler scripts are not loaded"):
         wb_read.layers_list()
+
+
+def test_shape_points(fake):
+    out = wb_read.shape_points("S")
+    assert "S (SplineShapeEntity, closed)" in out and "Anchors (1):\n  1.000 2.000 3.000" in out
+    assert "Engine outline (2 points):" in out and "1.500 2.000 3.250" in out
+    with pytest.raises(ToolError, match="Entity not found"):
+        wb_read.shape_points("Nope")

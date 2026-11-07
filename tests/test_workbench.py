@@ -86,7 +86,7 @@ def test_handlers_install_and_remove(mod, tmp_path):
     gproj = str(mod / "addon.gproj")
     assert local.handlers_state(mod) == "absent"
     out = wb_admin.handlers_install(gproj)
-    assert "Installed 18 handler scripts" in out and "wb_handlers_remove" in out
+    assert "Installed 19 handler scripts" in out and "wb_handlers_remove" in out
     assert not (local.handlers_dir(mod) / "GDC_EMCP_WB_ExecuteAction.c").exists()  # debug tool, never installed
     assert local.handlers_state(mod) == "current"
     # A modified copy is backed up before being replaced.

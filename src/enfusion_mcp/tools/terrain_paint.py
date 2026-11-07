@@ -102,6 +102,7 @@ def paint_shape(proj: str, terrain_path: str, layer: str, name: str, material: s
     folder = Path(terrain_path.replace("\\", "/")).parent.as_posix()
     stem = Path(terrain_path).stem
     report, writes = [], []
+    touched: list[tuple[int, int, int, float, float]] = []  # (tile, bx, bz, centre x, centre z)
     painted = skipped = 0
     added: list[str] = []
     for tz in range(max(0, int(z0 // t.tile_size)), min(t.tiles_z - 1, int(z1 // t.tile_size)) + 1):
@@ -158,6 +159,8 @@ def paint_shape(proj: str, terrain_path: str, layer: str, name: str, material: s
                     q = _repaint(wb, c, k)
                     fields[sl] = q[..., 1:].astype(np.uint8)
                     tile_painted += int((c > 0).sum())
+                    touched.append((n, bx, bz, tx * t.tile_size + (bx + 0.5) * t.block_size,
+                                    tz * t.tile_size + (bz + 0.5) * t.block_size))
             painted += tile_painted
             skipped += tile_skipped
             added += [f"tile {n} block {b}" for b in tile_added]
@@ -191,8 +194,11 @@ def paint_shape(proj: str, terrain_path: str, layer: str, name: str, material: s
                 raise ToolError(f"Read-back check failed for {p}; restore from {saved}.")
     return "\n".join(head + report + [
         f"Written: {len(all_files)} file(s); previous versions saved to {saved}",
-        "Not updated: the tiles' TMAT chunk and distant textures. Open the world in Workbench and save it, "
-        "then check the painted area."])
+        "NOT UPDATED: the tiles' TMAT chunk (surface physics: footstep sounds, particles...). Workbench only rebuilds "
+        "it for the blocks painted with its own brush (checked 08/11/2026). Until enfusion-py writes TMAT: in "
+        "Workbench, give one small real brush stroke in each block below, then save the world:"]
+        + [f"  tile {n} block [{bx}, {bz}]: around x {cx:g}, z {cz:g} ({t.block_size:g} m block)"
+           for n, bx, bz, cx, cz in touched])
 
 
 def register(server: MCPServer) -> None:
@@ -211,6 +217,7 @@ def register(server: MCPServer) -> None:
     ) -> str:
         """Paint one surface material inside a closed polyline or spline of a layer (1 m soft edge), on a
         terrain of a project. Simulation by default. When writing: Workbench must be closed; the masks
-        (and block material lists, when the material is new to a block) are backed up then written; the
-        tiles' TMAT data is not updated until Workbench saves the world."""
+        (and block material lists, when the material is new to a block) are backed up then written.
+        LIMITATION: the tiles' TMAT data (surface physics, footstep sounds) is not written; Workbench rebuilds it
+        only for blocks painted with its brush, so the answer lists the touched blocks to retouch by hand."""
         return paint_shape(project_ref, terrain, layer, shape_name, material, write)
