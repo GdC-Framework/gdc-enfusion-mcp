@@ -171,6 +171,32 @@ def read_mask(data: bytes) -> Mask:
     raise TerrainFormatError(f"Unknown surface mask format: {t.format}.")
 
 
+def build_iff(form: bytes, chunks: dict[bytes, bytes]) -> bytes:
+    """Inverse of iff(): chunks in the given order, no padding."""
+    body = form + b"".join(tag + struct.pack(">I", len(data)) + data for tag, data in chunks.items())
+    return b"FORM" + struct.pack(">I", len(body)) + body
+
+
+def with_block_materials(ttile: bytes, blocks: dict[int, tuple[int, ...]]) -> bytes:
+    """The tile with its LRS2 chunk rewritten from `blocks` (same block order, other chunks untouched)."""
+    form, chunks = iff(ttile)
+    old = block_materials(ttile)
+    if set(old) != set(blocks):
+        raise TerrainFormatError("The new block lists do not cover the same blocks.")
+    lrs2 = b"".join(struct.pack("<HHH", bid, 0, len(blocks[bid])) + struct.pack(f"<{len(blocks[bid])}H", *blocks[bid])
+                    for bid in old)
+    chunks[b"LRS2"] = lrs2
+    return build_iff(form, chunks)
+
+
+def encode_fields5(fields: np.ndarray) -> np.ndarray:
+    """(rows, cols, 6) weights 0..31 -> R32_UINT values."""
+    v = np.zeros(fields.shape[:2], np.uint32)
+    for k in range(6):
+        v |= (fields[..., k].astype(np.uint32) & 31) << (5 * k)
+    return v
+
+
 def slot_weights(mask: Mask) -> np.ndarray:
     """(rows, cols, k + 1) int weights: slot 0 = the block's base material, slot j + 1 = field j."""
     f = mask.fields.astype(np.int32)
