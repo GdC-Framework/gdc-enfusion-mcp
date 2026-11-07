@@ -137,7 +137,7 @@ class NetApi:
         return _clean(decode_response(b"".join(chunks)))
 
     def handler(self, api_func: str, params: dict | None = None, timeout: float = 15.0) -> dict:
-        """Call an EnfusionMCP handler script: they report failures as {"status": "error", "message": ...}
+        """Call an GDC_EnfusionMCP handler script: they report failures as {"status": "error", "message": ...}
         inside an "Ok" answer, which this turns into WorkbenchApiError."""
         res = self.call(api_func, params, timeout)
         if str(res.get("status", "")).lower() == "error":

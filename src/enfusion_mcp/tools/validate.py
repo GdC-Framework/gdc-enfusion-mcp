@@ -180,9 +180,8 @@ def validate(project: str, checks: list[str] | None = None) -> str:
                 own_classes.setdefault(name, _rel(f, root))
 
     if "scripts" in run:
-        handlers = local.handlers_dir(root)
-        if handlers.exists():
-            rep.add("scripts", "error", f"{_rel(handlers, root)}/: EnfusionMCP handler scripts are installed. They "
+        for handlers in local.installed_handler_dirs(root):
+            rep.add("scripts", "error", f"{_rel(handlers, root)}/: GDC_EnfusionMCP handler scripts are installed. They "
                                         "would be published with the mod and run in the Workbench of anyone who "
                                         "opens it: remove them with wb_handlers_remove before building or publishing")
         folders = module_folders(dep_gprojs + [gproj])
@@ -292,7 +291,7 @@ def register(server: MCPServer) -> None:
             description="Checks to run (default: all): gproj, scripts, syntax, references, resources, naming.")] = None,
     ) -> str:
         """Check a mod project without building it: .gproj identity and dependencies; script folders,
-        leftover EnfusionMCP handler scripts and parent classes (against the API data, the mod and its dependencies, including the .pak of downloaded
+        leftover GDC_EnfusionMCP handler scripts and parent classes (against the API data, the mod and its dependencies, including the .pak of downloaded
         mods); syntax of every text resource; every {GUID}path reference resolves; duplicate GUIDs, file names
         with broken encoding, files without .meta; class prefixes. Read-only."""
         return validate(project, checks)

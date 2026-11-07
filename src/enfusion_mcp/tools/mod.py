@@ -179,8 +179,8 @@ def build(project: str, output: str, platform: str = "PC", filter_path: str | No
     gp = read_gproj(gproj)
     if gp is None or not gp.id:
         raise ToolError("The mod's .gproj has no ID.")
-    if local.handlers_dir(root).exists():
-        raise ToolError(f"EnfusionMCP handler scripts are installed in {local.handlers_dir(root)}: they would be "
+    for d in local.installed_handler_dirs(root):
+        raise ToolError(f"GDC_EnfusionMCP handler scripts are installed in {d}: they would be "
                         "packed with the mod. Remove them with wb_handlers_remove first.")
     out = Path(output).resolve()
     for d in [root] + [p.resolve() for p in local.project_dirs().values()]:

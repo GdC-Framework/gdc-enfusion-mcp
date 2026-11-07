@@ -3,7 +3,7 @@
 Handler scripts (handlers/*.c, Enforce NetApiHandler classes) come from the TS
 server (enfusion-mcp, commit 02673e2). They only work when compiled inside the
 project Workbench has open, so they are copied into
-<mod>/Scripts/WorkbenchGame/EnfusionMCP/ and must be removed before publishing.
+<mod>/Scripts/WorkbenchGame/GDC_EnfusionMCP/ and must be removed before publishing.
 """
 
 from __future__ import annotations
@@ -18,7 +18,9 @@ from enfusion_mcp.backup import backup
 
 EXE_NAME = "ArmaReforgerWorkbenchSteamDiag.exe"
 HANDLER_DIR = Path(__file__).parent / "handlers"
-HANDLER_SUBPATH = Path("Scripts") / "WorkbenchGame" / "EnfusionMCP"
+HANDLER_SUBPATH = Path("Scripts") / "WorkbenchGame" / "GDC_EnfusionMCP"
+# Former install folder (before the GDC_ prefix, 07/11/2026): still detected and removed.
+LEGACY_SUBPATHS = (Path("Scripts") / "WorkbenchGame" / "EnfusionMCP",)
 TOOLS_APP_ID = "1874910"  # Steam app id of Arma Reforger Tools
 DEFAULT_TOOLS_PATH = r"C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger Tools"
 
@@ -85,11 +87,19 @@ def handlers_dir(mod_dir: Path) -> Path:
     return Path(mod_dir) / HANDLER_SUBPATH
 
 
+def installed_handler_dirs(mod_dir: Path) -> list[Path]:
+    """Handler folders present in the mod: the current one and any former one."""
+    return [d for d in (Path(mod_dir) / s for s in (HANDLER_SUBPATH, *LEGACY_SUBPATHS)) if d.exists()]
+
+
 def handlers_state(mod_dir: Path) -> str:
-    """'absent', 'current' (same files as bundled) or 'different'."""
+    """'absent', 'current' (same files as bundled, no former folder) or 'different'."""
     d = handlers_dir(mod_dir)
-    if not d.is_dir():
+    present = installed_handler_dirs(mod_dir)
+    if not present:
         return "absent"
+    if present != [d]:
+        return "different"  # a former folder is still there
     installed = {p.name: p.read_bytes() for p in d.glob("*.c")}
     bundled = {p.name: p.read_bytes() for p in handler_files()}
     return "current" if installed == bundled else "different"
@@ -99,9 +109,10 @@ def install_handlers(mod_dir: Path) -> tuple[Path, Path | None, int]:
     """Copy the handler scripts into the mod. Returns (target dir, backup folder, file count)."""
     mod_dir = Path(mod_dir)
     target = handlers_dir(mod_dir)
-    saved = backup([target], "handlers_install")
-    if target.exists():
-        shutil.rmtree(target)
+    present = installed_handler_dirs(mod_dir)
+    saved = backup(present, "handlers_install") if present else None
+    for d in present:  # the current copy and any former folder, so that only one set is loaded
+        shutil.rmtree(d)
     target.mkdir(parents=True)
     files = handler_files()
     for f in files:
@@ -110,12 +121,14 @@ def install_handlers(mod_dir: Path) -> tuple[Path, Path | None, int]:
 
 
 def remove_handlers(mod_dir: Path) -> tuple[Path, Path | None]:
-    """Delete <mod>/Scripts/WorkbenchGame/EnfusionMCP (after a backup) and WorkbenchGame if left empty."""
+    """Delete <mod>/Scripts/WorkbenchGame/GDC_EnfusionMCP and any former handler folder (after a backup),
+    and WorkbenchGame if left empty."""
     target = handlers_dir(Path(mod_dir))
-    saved = backup([target], "handlers_remove")
-    if target.exists():
-        shutil.rmtree(target)
-        parent = target.parent
+    present = installed_handler_dirs(mod_dir)
+    saved = backup(present, "handlers_remove") if present else None
+    for d in present:
+        shutil.rmtree(d)
+        parent = d.parent
         if parent.is_dir() and not any(parent.iterdir()):
             parent.rmdir()
     return target, saved

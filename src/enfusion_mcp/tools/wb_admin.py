@@ -72,7 +72,7 @@ def status() -> str:
     if p["projects"]:
         lines.append("Loaded projects: " + ", ".join(map(str, p["projects"])))
     if p["net_api"]:
-        lines.append("EnfusionMCP handler scripts: " + (f"loaded (mode: {p['mode']})" if p["handlers"]
+        lines.append("GDC_EnfusionMCP handler scripts: " + (f"loaded (mode: {p['mode']})" if p["handlers"]
                                                        else "not loaded in the open project"))
     if p["error"]:
         lines.append(f"Note: {p['error']}")
@@ -151,21 +151,21 @@ def register(server: MCPServer) -> None:
     @server.tool(annotations=READ_ONLY)
     def wb_status() -> str:
         """Report Workbench state: running processes, whether the Net API answers, loaded projects,
-        whether the EnfusionMCP handler scripts are loaded, and the editor mode. Changes nothing."""
+        whether the GDC_EnfusionMCP handler scripts are loaded, and the editor mode. Changes nothing."""
         return status()
 
     @server.tool(annotations=READ_ONLY)
     def wb_recent_projects() -> str:
         """List Workbench's recent projects (.gproj paths, most recent first) with, for each, whether the
-        EnfusionMCP handler scripts are installed in that mod (absent / current / different)."""
+        GDC_EnfusionMCP handler scripts are installed in that mod (absent / current / different)."""
         return recent()
 
     @server.tool(annotations=WRITES)
     def wb_handlers_install(
         gproj_path: Annotated[str, Field(description="Path of the mod's .gproj file.")],
     ) -> str:
-        """Copy the EnfusionMCP handler scripts (Net API handlers used by the wb_* tools) into
-        <mod>/Scripts/WorkbenchGame/EnfusionMCP/, replacing any previous copy after a backup.
+        """Copy the GDC_EnfusionMCP handler scripts (Net API handlers used by the wb_* tools) into
+        <mod>/Scripts/WorkbenchGame/GDC_EnfusionMCP/, replacing any previous copy after a backup.
 
         They compile when Workbench opens the project; a running Workbench must be
         restarted by the user. They must be removed before publishing.
@@ -176,7 +176,7 @@ def register(server: MCPServer) -> None:
     def wb_handlers_remove(
         gproj_path: Annotated[str, Field(description="Path of the mod's .gproj file.")],
     ) -> str:
-        """Delete <mod>/Scripts/WorkbenchGame/EnfusionMCP/ (after a backup), and WorkbenchGame/ if it is
+        """Delete <mod>/Scripts/WorkbenchGame/GDC_EnfusionMCP/ (after a backup), and WorkbenchGame/ if it is
         left empty. Do this before publishing the mod."""
         return handlers_remove(gproj_path)
 

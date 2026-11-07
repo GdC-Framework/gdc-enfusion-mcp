@@ -1,4 +1,4 @@
-"""Block 4 (part 2): read-only Workbench tools, through the EnfusionMCP handler scripts.
+"""Block 4 (part 2): read-only Workbench tools, through the GDC_EnfusionMCP handler scripts.
 
 Request parameter names are those of the Enforce request classes in
 workbench/handlers/*.c (checked against the scripts, not against the TS tools).
@@ -30,7 +30,7 @@ def call(func: str, params: dict | None = None) -> dict:
         return _api().handler(func, params)
     except WorkbenchApiError as e:
         if e.missing_function:
-            raise ToolError("The EnfusionMCP handler scripts are not loaded in the open project "
+            raise ToolError("The GDC_EnfusionMCP handler scripts are not loaded in the open project "
                             "(see wb_status, wb_handlers_install).") from e
         raise ToolError(f"Workbench: {e}") from e
     except WorkbenchError as e:

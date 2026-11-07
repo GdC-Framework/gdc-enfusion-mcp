@@ -10,13 +10,13 @@ Il peut déclencher **n'importe quel** menu (tout sélectionner, supprimer, enre
 
 **La protection est côté IA.** Avant chaque appel, Claude doit écrire un avertissement explicite, qui dit qu'il s'apprête à utiliser cette fonction, quel menu exact il va déclencher, pourquoi, et ce que ce menu peut modifier. Il doit ensuite demander une confirmation, et n'appeler la fonction qu'après un « oui » explicite de l'utilisateur, pour ce menu-là seulement. Un accord ne vaut ni pour un autre menu, ni pour une série. Cette règle figure dans le `CLAUDE.md` du projet et dans le `CLAUDE.md` global de l'utilisateur.
 
-Le Workbench, lui, n'arrête rien : il écrit seulement chaque demande et son résultat dans sa console (`[EnfusionMCP] ExecuteAction requested…`, puis `[EnfusionMCP] Action executed…`), pour qu'on puisse retrouver ce qui a été déclenché.
+Le Workbench, lui, n'arrête rien : il écrit seulement chaque demande et son résultat dans sa console (`[GDC_EnfusionMCP] ExecuteAction requested…`, puis `[GDC_EnfusionMCP] Action executed…`), pour qu'on puisse retrouver ce qui a été déclenché.
 
 ### Utilisation
 
 1. Installer les scripts habituels dans le mod de test : `wb_handlers_install`.
-2. Copier **à la main** `GDC_EMCP_WB_ExecuteAction.c` dans `<mod>/Scripts/WorkbenchGame/EnfusionMCP/`.
-3. Lancer le Workbench sur ce mod. S'il tournait déjà avec les scripts EnfusionMCP chargés, `wb_reload(scripts="workbench")` suffit.
+2. Copier **à la main** `GDC_EMCP_WB_ExecuteAction.c` dans `<mod>/Scripts/WorkbenchGame/GDC_EnfusionMCP/`.
+3. Lancer le Workbench sur ce mod. S'il tournait déjà avec les scripts GDC_EnfusionMCP chargés, `wb_reload(scripts="workbench")` suffit.
 4. Avertir l'utilisateur et obtenir sa confirmation (voir plus haut), puis appeler la fonction depuis Python :
 
    ```python
@@ -24,4 +24,4 @@ Le Workbench, lui, n'arrête rien : il écrit seulement chaque demande et son r�
    NetApi().handler("GDC_EMCP_WB_ExecuteAction", {"menuPath": "Plugins,Settings,Reload WB Scripts"})
    ```
 
-5. À la fin, retirer le tout avec `wb_handlers_remove`, qui supprime le dossier `EnfusionMCP` entier, ce script compris.
+5. À la fin, retirer le tout avec `wb_handlers_remove`, qui supprime le dossier `GDC_EnfusionMCP` entier, ce script compris.

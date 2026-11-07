@@ -48,7 +48,7 @@ class GDC_EMCP_WB_ExecuteAction : NetApiHandler
 		GDC_EMCP_WB_ExecuteActionRequest req = GDC_EMCP_WB_ExecuteActionRequest.Cast(request);
 		GDC_EMCP_WB_ExecuteActionResponse resp = new GDC_EMCP_WB_ExecuteActionResponse();
 		resp.menuPath = req.menuPath;
-		Print("[EnfusionMCP] ExecuteAction requested through the Net API: '" + req.menuPath + "'", LogLevel.WARNING);
+		Print("[GDC_EnfusionMCP] ExecuteAction requested through the Net API: '" + req.menuPath + "'", LogLevel.WARNING);
 
 		// Split menuPath on commas
 		array<string> parts = {};
@@ -71,7 +71,7 @@ class GDC_EMCP_WB_ExecuteAction : NetApiHandler
 		{
 			resp.status = "error";
 			resp.message = "menuPath required (comma-separated, e.g. 'Edit,Select All')";
-			Print("[EnfusionMCP] ExecuteAction refused: empty menu path", LogLevel.WARNING);
+			Print("[GDC_EnfusionMCP] ExecuteAction refused: empty menu path", LogLevel.WARNING);
 			return resp;
 		}
 
@@ -93,7 +93,7 @@ class GDC_EMCP_WB_ExecuteAction : NetApiHandler
 			resp.message = "Action executed: " + shown;
 		else
 			resp.message = "ExecuteAction returned false (the action may not exist or is unavailable): " + shown;
-		Print("[EnfusionMCP] " + resp.message, LogLevel.WARNING);
+		Print("[GDC_EnfusionMCP] " + resp.message, LogLevel.WARNING);
 		return resp;
 	}
 }

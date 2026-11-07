@@ -1,5 +1,5 @@
 /**
- * GDC_EMCP_WB_Ping.c - Health check handler for EnfusionMCP Workbench bridge
+ * GDC_EMCP_WB_Ping.c - Health check handler for GDC_EnfusionMCP Workbench bridge
  *
  * Returns status and current editor mode (edit vs game).
  * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_Ping"
@@ -43,7 +43,7 @@ class GDC_EMCP_WB_Ping : NetApiHandler
 		{
 			resp.status = "ok";
 			resp.mode = "no_world_editor";
-			resp.message = "EnfusionMCP Workbench bridge active (no WorldEditor module)";
+			resp.message = "GDC_EnfusionMCP Workbench bridge active (no WorldEditor module)";
 			return resp;
 		}
 
@@ -52,13 +52,13 @@ class GDC_EMCP_WB_Ping : NetApiHandler
 		{
 			resp.status = "ok";
 			resp.mode = "edit";
-			resp.message = "EnfusionMCP Workbench bridge active";
+			resp.message = "GDC_EnfusionMCP Workbench bridge active";
 		}
 		else
 		{
 			resp.status = "ok";
 			resp.mode = "game";
-			resp.message = "EnfusionMCP Workbench bridge active (game mode)";
+			resp.message = "GDC_EnfusionMCP Workbench bridge active (game mode)";
 		}
 
 		return resp;

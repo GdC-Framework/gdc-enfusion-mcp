@@ -100,6 +100,23 @@ def test_handlers_install_and_remove(mod, tmp_path):
     assert "nothing to remove" in wb_admin.handlers_remove(gproj)
 
 
+def test_former_handler_folder(mod, tmp_path):
+    gproj = str(mod / "addon.gproj")
+    legacy = mod / "Scripts" / "WorkbenchGame" / "EnfusionMCP"
+    legacy.mkdir(parents=True)
+    (legacy / "EMCP_WB_Ping.c").write_text("// old")
+    assert local.handlers_dir(mod).name == "GDC_EnfusionMCP"
+    assert local.handlers_state(mod) == "different"
+    # Installing replaces the former folder (backed up), so that only one set of handlers is loaded.
+    wb_admin.handlers_install(gproj)
+    assert not legacy.exists() and local.handlers_state(mod) == "current"
+    assert list((tmp_path / "backups").rglob("EMCP_WB_Ping.c"))[0].read_text() == "// old"
+    # Removing deletes a former folder too.
+    legacy.mkdir()
+    wb_admin.handlers_remove(gproj)
+    assert not (mod / "Scripts" / "WorkbenchGame").exists()
+
+
 def test_launch_refuses_when_running(mod, monkeypatch):
     monkeypatch.setattr(local, "running_processes", lambda: [("ArmaReforgerWorkbenchSteamDiag.exe", 7)])
     monkeypatch.setattr(local, "launch", lambda *a: pytest.fail("must not launch"))
