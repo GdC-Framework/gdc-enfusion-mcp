@@ -47,18 +47,23 @@ class GDC_EMCP_WB_Ping : NetApiHandler
 			return resp;
 		}
 
-		WorldEditorAPI api = worldEditor.GetApi();
-		if (api)
+		// Checked live on 07/11/2026: the editor API stays available while playing, and is
+		// missing when no world is open. Game.InPlayMode() tells the game mode apart.
+		resp.status = "ok";
+		if (GetGame() && GetGame().InPlayMode())
 		{
-			resp.status = "ok";
+			resp.mode = "game";
+			resp.message = "GDC_EnfusionMCP Workbench bridge active (game mode)";
+		}
+		else if (worldEditor.GetApi())
+		{
 			resp.mode = "edit";
 			resp.message = "GDC_EnfusionMCP Workbench bridge active";
 		}
 		else
 		{
-			resp.status = "ok";
-			resp.mode = "game";
-			resp.message = "GDC_EnfusionMCP Workbench bridge active (game mode)";
+			resp.mode = "no_world";
+			resp.message = "GDC_EnfusionMCP Workbench bridge active (no world open)";
 		}
 
 		return resp;

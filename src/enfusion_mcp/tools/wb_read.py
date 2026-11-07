@@ -124,7 +124,8 @@ def layers_list() -> str:
     lines = [f"Sub-scene {r.get('currentSubScene')}, active layer: {r.get('activeLayer') or '(none)'}"]
     for l in layers:
         kind = "folder" if l.get("layerID", -1) < 0 else f"id {l['layerID']}, {l.get('entityCount')} entities"
-        lines.append(f"  {l['path']}  ({kind}{'' if l.get('visible', True) else ', hidden'})")
+        hidden = l.get("layerID", -1) >= 0 and not l.get("visible", True)  # folders report not visible
+        lines.append(f"  {l['path']}  ({kind}{', hidden' if hidden else ''})")
     return "\n".join(lines)
 
 

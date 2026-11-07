@@ -99,9 +99,13 @@ def resource_register(path: str, build_runtime: bool = False) -> str:
     return out + (f"\nPrevious .meta saved to {saved}" if saved else "")
 
 
-def resource_rebuild(path: str) -> str:
+CONFIGURATIONS = ("PC", "XBOX_ONE", "XBOX_SERIES", "PS4", "PS5", "HEADLESS")  # platforms of a .meta
+
+
+def resource_rebuild(path: str, configuration: str = "PC") -> str:
     _, target = resolve(path, must_exist=True)
-    return call("GDC_EMCP_WB_Resources", {"action": "rebuild", "path": str(target)}).get("message") or "Rebuild started."
+    return call("GDC_EMCP_WB_Resources", {"action": "rebuild", "path": str(target),
+                                          "configuration": configuration}).get("message") or "Rebuild started."
 
 
 # ── Scripts ──────────────────────────────────────────────────────────────────
@@ -181,9 +185,14 @@ def register(server: MCPServer) -> None:
         return resource_register(path, build_runtime)
 
     @server.tool(annotations=EDITS)
-    def wb_resource_rebuild(path: ResPath) -> str:
-        """Rebuild the runtime resource of an already registered file of a loaded user project."""
-        return resource_rebuild(path)
+    def wb_resource_rebuild(
+        path: ResPath,
+        configuration: Annotated[Literal[CONFIGURATIONS], Field(  # type: ignore[valid-type]
+            description="Platform configuration of the .meta to build.")] = "PC",
+    ) -> str:
+        """Rebuild the runtime resource of an already registered file of a loaded user project, for one
+        platform. Workbench gives no result back: whether it built or failed is only in its console."""
+        return resource_rebuild(path, configuration)
 
     @server.tool(annotations=EDITS)
     def wb_reload(

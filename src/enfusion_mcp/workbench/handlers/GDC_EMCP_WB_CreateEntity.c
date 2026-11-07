@@ -106,10 +106,16 @@ class GDC_EMCP_WB_CreateEntity : NetApiHandler
 		vector pos = ParseVectorString(req.position);
 		vector rot = ParseVectorString(req.rotation);
 
-		// Default to layer 0 if not specified
+		// -1 = the active layer of the current sub-scene (checked live on 07/11/2026: the former
+		// fallback to layer 0 put the entity in "default" whatever the active layer was).
 		int targetLayer = req.layerID;
 		if (targetLayer < 0)
-			targetLayer = 0;
+		{
+			int sub = api.GetCurrentSubScene();
+			targetLayer = api.GetSubsceneLayerId(sub, api.GetActiveSubsceneLayer(sub));
+			if (targetLayer < 0)
+				targetLayer = 0;
+		}
 
 		// Entity name defaults to empty (auto-generated)
 		string entityName = req.name;

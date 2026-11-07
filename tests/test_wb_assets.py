@@ -82,3 +82,12 @@ def test_reload_sends_scripts(fake):
     assert wb_assets.reload() == "reload game"
     assert wb_assets.reload("workbench") == "reload workbench"
     assert fake.requests[-1][2]["scripts"] == "workbench"
+
+
+def test_resource_rebuild_sends_configuration(fake, project):
+    wb_assets.resource_rebuild("Prefabs/Old.et")
+    req = fake.requests[-1][2]
+    assert req["action"] == "rebuild" and req["configuration"] == "PC"
+    assert req["path"] == str((project / "Prefabs" / "Old.et").resolve())
+    wb_assets.resource_rebuild("Prefabs/Old.et", "HEADLESS")
+    assert fake.requests[-1][2]["configuration"] == "HEADLESS"

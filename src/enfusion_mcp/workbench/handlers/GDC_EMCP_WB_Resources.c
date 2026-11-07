@@ -11,12 +11,14 @@ class GDC_EMCP_WB_ResourcesRequest : JsonApiStruct
 	string action;
 	string path;
 	bool buildRuntime;
+	string configuration;
 
 	void GDC_EMCP_WB_ResourcesRequest()
 	{
 		RegV("action");
 		RegV("path");
 		RegV("buildRuntime");
+		RegV("configuration");
 	}
 }
 
@@ -76,9 +78,16 @@ class GDC_EMCP_WB_Resources : NetApiHandler
 		}
 		else if (req.action == "rebuild")
 		{
-			resMgr.RebuildResourceFile(req.path, "", false);
+			// The configuration is a platform of the .meta (PC, HEADLESS...). Checked live on
+			// 07/11/2026: an empty one makes the build fail ("Cannot find metafile configuration").
+			// RebuildResourceFile returns nothing: the outcome is only in the Workbench console.
+			string configuration = req.configuration;
+			if (configuration == "")
+				configuration = "PC";
+			resMgr.RebuildResourceFile(req.path, configuration, false);
 			resp.status = "ok";
-			resp.message = "Rebuild initiated for: " + req.path;
+			resp.message = "Rebuild started (" + configuration + ") for: " + req.path
+				+ ". The result (built or failed) is only shown in the Workbench console.";
 		}
 		else if (req.action == "open")
 		{

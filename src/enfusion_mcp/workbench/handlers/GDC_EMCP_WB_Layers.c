@@ -149,6 +149,10 @@ class GDC_EMCP_WB_Layers : NetApiHandler
 			foreach (string p : paths)
 			{
 				int id = api.GetSubsceneLayerId(sub, p);
+				// A folder has no layer id of its own: GetSubsceneLayerId gives another layer's id
+				// (0 for a top-level folder), whose path is not the folder's. Report it as -1.
+				if (api.GetSubsceneLayerPath(sub, id) != p)
+					id = -1;
 				int n = 0;
 				if (counts.Contains(id))
 					n = counts.Get(id);

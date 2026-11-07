@@ -77,12 +77,21 @@ class GDC_EMCP_WB_GetState : NetApiHandler
 			return resp;
 		}
 
+		// Checked live on 07/11/2026: the editor API stays available while playing, and is
+		// missing when no world is open. Game.InPlayMode() tells the game mode apart.
 		WorldEditorAPI api = worldEditor.GetApi();
-		if (!api)
+		if (GetGame() && GetGame().InPlayMode())
 		{
 			resp.status = "ok";
 			resp.mode = "game";
-			resp.message = "In game mode (WorldEditorAPI not available)";
+			resp.message = "In game mode (wb_editor stop returns to the editor)";
+			return resp;
+		}
+		if (!api)
+		{
+			resp.status = "ok";
+			resp.mode = "no_world";
+			resp.message = "No world open in the World Editor (WorldEditorAPI not available)";
 
 			// Still get terrain bounds from WorldEditor
 			vector bMin, bMax;
