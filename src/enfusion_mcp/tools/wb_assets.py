@@ -85,21 +85,6 @@ def prefab_create(entity: str, path: str) -> str:
     return f"Prefab created from {entity}: {target}" + (f"\nPrevious files saved to {saved}" if saved else "")
 
 
-def prefab_save(entity: str) -> str:
-    _edit_mode()
-    anc = call("EMCP_WB_Prefabs", {"action": "getAncestor", "entityName": entity}).get("ancestorPath") or ""
-    if not anc:
-        raise ToolError(f"{entity} does not come from a prefab.")
-    try:
-        _, target = resolve(anc, must_exist=True)
-    except ToolError as e:
-        raise ToolError(f"The prefab of {entity} ({anc}) is not a file of a loaded user project "
-                        f"(base game prefabs cannot be written): {e}") from None
-    saved = backup([target], "prefab_save")
-    call("EMCP_WB_Prefabs", {"action": "save", "entityName": entity})
-    return f"Saved the prefab of {entity}: {target}\nPrevious version saved to {saved}"
-
-
 # ── Resources ────────────────────────────────────────────────────────────────
 
 def resource_register(path: str, build_runtime: bool = False) -> str:
@@ -132,9 +117,15 @@ def script_editor_open(path: str) -> str:
 
 # ── Localization ─────────────────────────────────────────────────────────────
 
+def _project_relative(path: str) -> tuple[Path, str]:
+    """(absolute file, path relative to its project): LocalizationEditor.SetOpenedResource only
+    accepts the project-relative form (checked live: absolute and $Project: forms are refused)."""
+    pid, target = resolve(path, must_exist=True)
+    return target, target.relative_to(user_projects()[pid].resolve()).as_posix()
+
+
 def localization_open(path: str) -> str:
-    _, target = resolve(path, must_exist=True)
-    rel = target.as_posix()
+    _, rel = _project_relative(path)
     r = call("EMCP_WB_Localization", {"action": "open", "path": rel})
     if "Unknown action" in r.get("message", ""):
         raise ToolError("Old handler scripts: update them (wb_handlers_install) and restart Workbench.")
@@ -163,9 +154,10 @@ def localization_set(action: str, item_id: str, prop: str = "", value: str = "")
 
 
 def localization_save(path: str) -> str:
-    _, target = resolve(path, must_exist=True)
+    target, _ = _project_relative(path)
     saved = backup([target], "localization_save")
-    call("EMCP_WB_Localization", {"action": "open", "path": target.as_posix()})
+    # No re-open before saving: opening a modified table makes Workbench ask "save changes?"
+    # in a dialog, which blocks the Net API until the user answers (seen live 07/11/2026).
     r = call("EMCP_WB_Localization", {"action": "save"})
     return f"{r.get('message') or 'Saved.'} ({target})\nPrevious version saved to {saved}"
 
@@ -179,12 +171,6 @@ def register(server: MCPServer) -> None:
         """Create a prefab (.et) file from one entity of the open world, in a loaded user project.
         An existing file at that path is backed up first."""
         return prefab_create(entity, path)
-
-    @server.tool(annotations=WRITES)
-    def wb_prefab_save(entity: Annotated[str, Field(description="Entity whose prefab gets the entity's changes.")]) -> str:
-        """Write an entity's changes into the prefab it comes from (only a prefab file of a loaded user
-        project; backed up first)."""
-        return prefab_save(entity)
 
     @server.tool(annotations=WRITES)
     def wb_resource_register(
@@ -214,7 +200,9 @@ def register(server: MCPServer) -> None:
 
     @server.tool(annotations=EDITS)
     def wb_localization_open(path: ResPath) -> str:
-        """Open one string table (.st) of a loaded user project in the Localization Editor."""
+        """Open one string table (.st) of a loaded user project in the String Editor (LocalizationEditor
+        module). If another table with unsaved changes is open, Workbench asks the user whether to save
+        it, and the call waits for that answer."""
         return localization_open(path)
 
     @server.tool(annotations=READ_ONLY)
@@ -222,7 +210,7 @@ def register(server: MCPServer) -> None:
         offset: Annotated[int, Field(ge=0, description="First item.")] = 0,
         limit: Annotated[int, Field(ge=1, le=1000, description="How many items.")] = 100,
     ) -> str:
-        """List the items of the string table open in the Localization Editor: id and the values set on it."""
+        """List the items of the string table open in the String Editor: id and the values set on it."""
         return localization_get(offset, limit)
 
     @server.tool(annotations=EDITS)
@@ -232,12 +220,12 @@ def register(server: MCPServer) -> None:
         prop: Annotated[str, Field(description="modify: property, e.g. 'Target_en_us', 'Target_fr_fr', 'Comment'.")] = "",
         value: Annotated[str, Field(description="modify: new text.")] = "",
     ) -> str:
-        """Change one item of the string table open in the Localization Editor (not written to disk
+        """Change one item of the string table open in the String Editor (not written to disk
         until wb_localization_save)."""
         return localization_set(action, item_id, prop, value)
 
     @server.tool(annotations=WRITES)
     def wb_localization_save(path: ResPath) -> str:
-        """Write the string table to its file (backed up first). `path` is the table opened with
-        wb_localization_open."""
+        """Write the string table open in the String Editor to its file. `path` must be that table (the
+        one given to wb_localization_open): it is backed up first. Workbench sorts the items by id."""
         return localization_save(path)

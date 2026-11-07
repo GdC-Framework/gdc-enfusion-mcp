@@ -61,12 +61,6 @@ def test_prefab_create_sends_absolute_path_and_backs_up(fake, project, tmp_path)
     assert list((tmp_path / "backups").rglob("Old.et"))[0].read_text() == "old prefab"
 
 
-def test_prefab_save_backs_up_the_ancestor(fake, tmp_path):
-    out = wb_assets.prefab_save("E")
-    assert "Old.et" in out and fake.requests[-1][2]["action"] == "save"
-    assert list((tmp_path / "backups").rglob("Old.et"))
-
-
 def test_resource_register_reports_guid(fake, project):
     out = wb_assets.resource_register("Language/T.st")
     assert "{EEB700FB0D99E068}Language/T.st" in out
@@ -76,7 +70,8 @@ def test_resource_register_reports_guid(fake, project):
 def test_localization(fake, tmp_path):
     assert "A: Target_en_us=Hello" in wb_assets.localization_get()
     out = wb_assets.localization_save("Language/T.st")
-    assert [r[2]["action"] for r in fake.requests[-2:]] == ["open", "save"]
+    assert fake.requests[-1][2]["action"] == "save"
+    assert not any(r[2].get("action") == "open" for r in fake.requests)  # no re-open: it would raise a dialog
     assert list((tmp_path / "backups").rglob("T.st"))[0].read_text() == "old table" and "Previous version" in out
     with pytest.raises(ToolError, match="modify needs prop"):
         wb_assets.localization_set("modify", "A")

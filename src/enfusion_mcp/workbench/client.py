@@ -128,7 +128,10 @@ class NetApi:
                         break
                     chunks.append(chunk)
         except (TimeoutError, socket.timeout) as e:
-            raise WorkbenchTimeout(f'Workbench did not answer "{api_func}" within {timeout:g} s.') from e
+            raise WorkbenchTimeout(
+                f'Workbench did not answer "{api_func}" within {timeout:g} s. It is probably waiting for an '
+                "answer in a dialog (save changes?, script authorization...): look at the Workbench window."
+            ) from e
         except OSError as e:
             raise WorkbenchError(f"Connection error: {e}") from e
         return _clean(decode_response(b"".join(chunks)))
