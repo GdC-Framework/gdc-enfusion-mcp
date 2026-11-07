@@ -106,8 +106,8 @@ def resource_rebuild(path: str) -> str:
 
 # ── Scripts ──────────────────────────────────────────────────────────────────
 
-def reload() -> str:
-    return call("EMCP_WB_Reload", {}).get("message") or "Reload started."
+def reload(scripts: str = "game") -> str:
+    return call("EMCP_WB_Reload", {"scripts": scripts}).get("message") or "Reload started."
 
 
 def script_editor_open(path: str) -> str:
@@ -186,10 +186,15 @@ def register(server: MCPServer) -> None:
         return resource_rebuild(path)
 
     @server.tool(annotations=EDITS)
-    def wb_reload() -> str:
-        """Recompile and reload the game scripts (World Editor > Game > Reload Game Scripts), e.g. after
-        editing a .c file. Does not reload the Workbench plugins."""
-        return reload()
+    def wb_reload(
+        scripts: Annotated[Literal["game", "workbench"], Field(
+            description="game = World Editor > Game > Reload Game Scripts (after editing game scripts); "
+            "workbench = Plugins > Settings > Reload WB Scripts (after editing Workbench plugins or tools).",
+        )] = "game",
+    ) -> str:
+        """Recompile and reload scripts in Workbench, e.g. after editing a .c file. The answer only
+        says the reload started: compile errors appear in Workbench's console."""
+        return reload(scripts)
 
     @server.tool(annotations=EDITS)
     def wb_script_editor_open(path: Annotated[str, Field(description="Script resource path, e.g. 'Scripts/Game/X.c'.")]) -> str:

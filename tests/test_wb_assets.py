@@ -36,6 +36,7 @@ def fake(monkeypatch, project):
         "EMCP_WB_GetState": lambda p: {"status": "ok", "mode": "edit"},
         "EMCP_WB_Prefabs": prefabs,
         "EMCP_WB_Resources": resources,
+        "EMCP_WB_Reload": lambda p: {"status": "ok", "message": f"reload {p['scripts']}"},
         "EMCP_WB_Localization": lambda p: {"status": "ok", "message": f"{p['action']} ok", "tableItemCount": 1,
                                            "items": ["", {"id": "A", "values": "Target_en_us=Hello"}]},
     })
@@ -75,3 +76,9 @@ def test_localization(fake, tmp_path):
     assert list((tmp_path / "backups").rglob("T.st"))[0].read_text() == "old table" and "Previous version" in out
     with pytest.raises(ToolError, match="modify needs prop"):
         wb_assets.localization_set("modify", "A")
+
+
+def test_reload_sends_scripts(fake):
+    assert wb_assets.reload() == "reload game"
+    assert wb_assets.reload("workbench") == "reload workbench"
+    assert fake.requests[-1][2]["scripts"] == "workbench"

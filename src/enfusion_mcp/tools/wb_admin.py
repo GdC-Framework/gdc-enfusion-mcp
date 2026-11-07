@@ -102,8 +102,11 @@ def handlers_install(gproj_path: str) -> str:
         lines.append(f"Previous content saved to {saved}.")
     lines.append(PUBLISH_WARNING)
     if local.running_processes():
-        lines.append("Workbench is running: the scripts compile only when it opens the project again. "
-                     "Save your work and restart Workbench yourself.")
+        # Checked live on 07/11/2026: "Reload WB Scripts" recompiles the WorkbenchGame module, so
+        # updated handlers take effect at once. It needs EMCP_WB_Reload to be loaded already.
+        lines.append("Workbench is running: if it already had the handler scripts of this project loaded, "
+                     "wb_reload(scripts='workbench') loads the new ones; otherwise save your work and restart "
+                     "Workbench yourself.")
     return "\n".join(lines)
 
 
