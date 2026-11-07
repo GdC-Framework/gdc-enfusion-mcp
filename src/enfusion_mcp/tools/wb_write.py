@@ -239,7 +239,9 @@ def register(server: MCPServer) -> None:
     def wb_clipboard(
         action: Annotated[Literal[tuple(CLIPBOARD)], Field(description="Acts on the selected entities.")],  # type: ignore[valid-type]
     ) -> str:
-        """World Editor clipboard on the selected entities: copy, cut, paste, paste at the cursor, duplicate."""
+        """World Editor clipboard on the selected entities: copy, cut, paste, paste at the cursor, duplicate.
+        duplicate goes through the clipboard and overwrites it (a previous copy is lost; with nothing
+        selected, it empties the clipboard)."""
         return clipboard(action)
 
     @server.tool(annotations=EDITS)

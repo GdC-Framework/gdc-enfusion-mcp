@@ -175,7 +175,12 @@ class GDC_EMCP_WB_Components : NetApiHandler
 			if (!targetComp)
 			{
 				resp.status = "error";
-				resp.message = "Component not found. Specify componentClass or componentIndex.";
+				if (req.componentIndex >= compCount)
+					resp.message = "componentIndex " + req.componentIndex.ToString() + " out of range: the entity has " + compCount.ToString() + " component(s) (0.." + (compCount - 1).ToString() + ")";
+				else if (req.componentClass != "")
+					resp.message = "No component of class " + req.componentClass + " on this entity";
+				else
+					resp.message = "Specify componentClass or componentIndex";
 				return resp;
 			}
 

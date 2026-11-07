@@ -198,11 +198,14 @@ def register(server: MCPServer) -> None:
     def wb_reload(
         scripts: Annotated[Literal["game", "workbench"], Field(
             description="game = World Editor > Game > Reload Game Scripts (after editing game scripts); "
-            "workbench = Plugins > Settings > Reload WB Scripts (after editing Workbench plugins or tools).",
+            "workbench = Plugins > Settings > Reload WB Scripts (after editing Workbench plugins or tools). "
+            "With a world open, 'workbench' also reloads the world: Workbench first asks the user in a "
+            "'Reload world / Do you want to save changes?' dialog, and the call waits for that answer.",
         )] = "game",
     ) -> str:
         """Recompile and reload scripts in Workbench, e.g. after editing a .c file. The answer only
-        says the reload started: compile errors appear in Workbench's console."""
+        says the reload started: compile errors appear in Workbench's console. With scripts='workbench'
+        and a world open, tell the user beforehand that Workbench will ask them whether to save the world."""
         return reload(scripts)
 
     @server.tool(annotations=EDITS)
