@@ -8,8 +8,9 @@ from pathlib import Path
 DEFAULT_GAME_PATH = r"C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
 
 
-# Scraped data (wiki, API) is still produced by the TS server's scraper.
-DEFAULT_DATA_DIR = r"C:\Dev\Enfusion\enfusion-mcp\data"
+# Wiki and API data, kept in this repository (data/wiki, data/api): produced by
+# `python -m enfusion_mcp.wiki_convert` and `python -m enfusion_mcp.api_scrape`.
+DEFAULT_DATA_DIR = str(Path(__file__).resolve().parents[2] / "data")
 
 
 def game_path() -> Path:

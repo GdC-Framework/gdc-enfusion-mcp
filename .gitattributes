@@ -1,0 +1,2 @@
+# Data files are stored as written (no line-ending conversion, no text diff).
+data/** -text -diff
