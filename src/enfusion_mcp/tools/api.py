@@ -3,14 +3,13 @@
 Data: <data>/api/enfusion-classes.json and arma-classes.json (lists of classes with
 name, source, brief, description, parents, children, group, sourceFile, methods,
 protectedMethods, staticMethods, enums, properties, protectedProperties, docsUrl),
-and groups.json. Produced by the TS server's Doxygen scraper.
+groups.json, and enums.json (script enums: name, source, file, description, values).
+Produced by `python -m enfusion_mcp.api_scrape` (Doxygen docs of the Tools + game scripts).
 
-Search scoring and result order reproduce the TS server (src/index/search-engine.ts)
-so results can be compared. Differences: a class name present in both sources keeps
-both classes (the TS server kept only the arma one).
-
-Known data gap: the scraped data holds no enum definitions; "enum" results are
-enum-like classes (no methods, 4+ properties), as in the TS server.
+Search scoring and result order reproduce the TS server (src/index/search-engine.ts).
+Differences: a class name present in both sources keeps both classes (the TS server kept
+only the arma one); real script enums come from enums.json (the Doxygen docs have none),
+enum-like classes (no methods, 4+ properties) are still offered as such.
 """
 
 from __future__ import annotations
@@ -68,9 +67,18 @@ def _members(cls: dict, kinds: tuple[str, ...]) -> list[tuple[str, dict]]:
     return [(k, m) for k in kinds for m in cls.get(k) or []]
 
 
-def build(classes: list[dict], groups: list[dict]) -> ApiIndex:
+def build(classes: list[dict], groups: list[dict], script_enums: list[dict] = ()) -> ApiIndex:
     idx = ApiIndex(classes)
     idx.groups = {g["name"].lower(): g for g in groups}
+    for e in script_enums:
+        owner = {"name": e["name"], "source": e.get("source", ""), "group": "", "brief": e.get("description", ""),
+                 "global_enum": True, "file": e.get("file", "")}
+        entry = Member(owner, "enum", {"name": e["name"], "description": e.get("description", ""), "values": e["values"]})
+        idx.enums.setdefault(e["name"].lower(), []).append(entry)
+        for v in e["values"]:
+            lst = idx.enums.setdefault(v["name"].lower(), [])
+            if not any(x.info["name"] == e["name"] for x in lst):
+                lst.append(entry)
     for cls in classes:
         idx.by_name.setdefault(cls["name"].lower(), []).append(cls)
         for kind, m in _members(cls, METHOD_KINDS):
@@ -119,9 +127,10 @@ def load(data_dir: str) -> ApiIndex:
         for name in ("enfusion-classes.json", "arma-classes.json"):
             classes += json.loads((api / name).read_text(encoding="utf-8"))
         groups = json.loads((api / "groups.json").read_text(encoding="utf-8"))
+        enums = json.loads((api / "enums.json").read_text(encoding="utf-8")) if (api / "enums.json").is_file() else []
     except (OSError, ValueError) as e:
         raise ToolError(f"API data not readable in {api} ({e}). Set ENFUSION_DATA_DIR.") from e
-    return build(classes, groups)
+    return build(classes, groups, enums)
 
 
 def _index() -> ApiIndex:
@@ -263,8 +272,9 @@ def _line(kind: str, item) -> str:
         return f"property  {m.cls['name']}.{prot}{m.info['name']} : {m.info['type']} ({_where(m.cls)}){_desc(_one_line(m.info['description']))}"
     values = ", ".join(v["name"] for v in m.info["values"][:8]) + (", ..." if len(m.info["values"]) > 8 else "")
     label = "enum-like" if m.kind == "enum-like" else "enum     "
-    owner = "" if m.kind == "enum-like" else f"{m.cls['name']}."
-    return f"{label} {owner}{m.info['name']} {{ {values} }} ({_where(m.cls)})"
+    owner = "" if m.kind == "enum-like" or m.cls.get("global_enum") else f"{m.cls['name']}."
+    where = f"{m.cls['source']}, {m.cls['file']}" if m.cls.get("global_enum") else _where(m.cls)
+    return f"{label} {owner}{m.info['name']} {{ {values} }} ({where})"
 
 
 def format_search(idx: ApiIndex, query: str, type: str = "any", source: str = "all", limit: int = 10) -> str:
@@ -298,6 +308,17 @@ SECTIONS = (
 def format_class(idx: ApiIndex, name: str, source: str | None = None, inherited_levels: int = 3) -> str:
     versions = [c for c in idx.by_name.get(name.lower(), []) if not source or c["source"] == source]
     if not versions:
+        enum = next((m for m in idx.enums.get(name.lower(), []) if m.cls.get("global_enum")
+                     and m.info["name"].lower() == name.lower()), None)
+        if enum:
+            lines = [f"## enum {enum.info['name']}", f"Source: {SOURCE_LABELS.get(enum.cls['source'], '')} scripts "
+                     f"({enum.cls['source']}), {enum.cls['file']}"]
+            if enum.info["description"]:
+                lines += ["", enum.info["description"]]
+            lines += ["", f"### Values ({len(enum.info['values'])})"]
+            lines += [f"- {v['name']}{' = ' + v['value'] if v['value'] else ''}{_desc(v['description'])}"
+                      for v in enum.info["values"]]
+            return "\n".join(lines)
         hint = [c["name"] for c in search_classes(idx, name, source or "all", 5)]
         raise ToolError(f'No class "{name}"' + (f" in source {source}" if source else "") + "."
                         + (f" Closest: {', '.join(hint)}." if hint else ""))
@@ -440,8 +461,8 @@ def register(server: MCPServer) -> None:
         """Search the Enforce script API (engine + Arma Reforger) and list matching items, one line each.
 
         Names score exact > prefix > substring; classes also match their brief (then
-        full) description. The data has no real enum definitions: type 'enum'
-        finds enum-like classes (no methods, 4+ properties). Use api_class to read
+        full) description. type 'enum' finds the script enums (read from the game's scripts)
+        and enum-like classes (no methods, 4+ properties). Use api_class to read
         one class in full.
         """
         return format_search(_index(), query, type, source, limit)
@@ -452,7 +473,7 @@ def register(server: MCPServer) -> None:
         source: Annotated[Literal["enfusion", "arma"] | None, Field(description="Pick this source when both define the name.")] = None,
         inherited_levels: Annotated[int, Field(ge=0, le=50, description="How many ancestors' members to list (nearest first).")] = 3,
     ) -> str:
-        """Read one API class in full: inheritance chain, subclasses, description, all methods
+        """Read one API class (or one script enum, with its values) in full: inheritance chain, subclasses, description, all methods
         and properties (static, public, protected), the members of its nearest ancestors,
         the other classes of its group, and its documentation link.
         """
