@@ -117,3 +117,21 @@ def build_edds(width: int, height: int, mips: list, dxgi: int | None = 28, fourc
             stored.append((b"COPY", m))
     out += b"".join(tag + struct.pack("<I", len(b)) for tag, b in stored)
     return out + b"".join(b for _, b in stored)
+
+
+def build_iff(form: bytes, chunks: list[tuple[bytes, bytes]]) -> bytes:
+    """Enfusion IFF: no padding after odd-sized chunks."""
+    body = form + b"".join(tag + struct.pack(">I", len(data)) + data for tag, data in chunks)
+    return b"FORM" + struct.pack(">I", len(body)) + body
+
+
+def build_terr(verts: int, block_verts: int, blocks_per_tile: int, cell: float, materials: list[str]) -> bytes:
+    head = struct.pack("<IIIIfffI", verts, verts, block_verts, blocks_per_tile, cell, 1 / 32, -204.78125, 9)
+    mats = struct.pack("<H", 5) + b"".join(struct.pack("<I", len(m) + 1) + m.encode() + b"\0" for m in materials)
+    return build_iff(b"TERR", [(b"VERS", struct.pack("<I", 9)), (b"HEAD", head), (b"TEXS", b"\0\2\0\2\0\2"),
+                               (b"MATS", mats), (b"GRAS", b"\1\2\3")])
+
+
+def build_ttile(blocks: dict[int, tuple[int, ...]]) -> bytes:
+    lrs2 = b"".join(struct.pack("<HHH", bid, 0, len(m)) + struct.pack(f"<{len(m)}H", *m) for bid, m in blocks.items())
+    return build_iff(b"TERR", [(b"VERS", struct.pack("<I", 9)), (b"HGHT", b"\0" * 3), (b"LRS2", lrs2)])

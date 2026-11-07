@@ -82,7 +82,7 @@ def sources(tmp_path, monkeypatch):
 
 def test_info(sources):
     out = texture.info("game", "{0123456789ABCDEF}Textures/Red.edds")
-    assert "Textures/Red.edds (game, addon data)" in out and "Size: 4 x 4" in out
+    assert "Textures/Red.edds (game)" in out and "Size: 4 x 4" in out
     assert "R8G8B8A8_UNORM" in out and "Mips: 2 (2 x 2 smallest)" in out
     assert "stored 1 LZ4-compressed, 0 raw" in texture.info("project", "Data/T.edds", "MyMod")
     for args, msg in [(("game", "Textures/Nope.edds"), "not found"), (("game", "Prefabs/A.et"), "edds"),

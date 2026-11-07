@@ -11,7 +11,7 @@ import os
 import posixpath
 import struct
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -19,14 +19,11 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from enfusion_mcp.backup import backup
-from enfusion_mcp.formats import edds, pak
-from enfusion_mcp.tools import addon, project
-from enfusion_mcp.tools.game import _game
+from enfusion_mcp.formats import edds
+from enfusion_mcp.tools.sources import Files, SourceArg, WhereArg, strip_guid
 
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 WRITES = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
-
-Source = Literal["game", "project", "addon"]
 
 # Formats Pillow refuses whose bits are identical to an accepted one (sRGB only changes the meaning).
 _SAME_BITS = {72: 71, 75: 74, 78: 77}
@@ -43,30 +40,13 @@ def exports_dir() -> Path:
 
 def load(source: str, path: str, where: str = "") -> tuple[bytes, str]:
     """(file content, description of where it was found)."""
-    path = path.strip()
-    if path.startswith("{") and "}" in path:
-        path = path[path.index("}") + 1:]
-    if not path.lower().endswith(".edds"):
+    if not strip_guid(path).lower().endswith(".edds"):
         raise ToolError("Give the path of an .edds texture.")
-    if source == "game":
-        g = _game()
-        v = g.version(path)
-        if v is None:
-            raise ToolError(f"Texture not found in the game data: {path}")
-        return pak.read_file(v.entry), f"{v.entry.path} (game, addon {v.addon})"
-    if not where:
-        raise ToolError(f"source='{source}' needs `where`: the {'project' if source == 'project' else 'mod'}.")
-    if source == "project":
-        root = project.project_dir(where)
-        target = project.inside(root, path)
-        if not target.is_file():
-            raise ToolError(f"File not found: {target}")
-        return target.read_bytes(), str(target)
-    mod, _ = addon.find_mod(addon.all_mods(), where)
-    entry = addon.files_of(mod).files.get(addon.normalize(path))
-    if entry is None:
-        raise ToolError(f"Texture not found in {mod.label}: {path}")
-    return pak.read_file(entry), f"{entry.path} (mod {mod.label}, {mod.guid})"
+    files = Files(source, where)
+    data = files.read(path)
+    if data is None:
+        raise ToolError(f"Texture not found: {files.where(path)}")
+    return data, files.where(path)
 
 
 def _parse(data: bytes) -> edds.Texture:
@@ -131,10 +111,7 @@ def export(source: str, path: str, where: str = "", mip: int = 0, output: str = 
             + (f"\nPrevious file saved to {saved}" if saved else ""))
 
 
-SourceArg = Annotated[Source, Field(description="game = base game data; project = a mod in development "
-                                                "(where = gproj ID or folder); addon = a downloaded mod (where = its GUID or name).")]
 PathArg = Annotated[str, Field(description="Texture path, e.g. 'Assets/Props/X/Data/X_BCR.edds'. A leading {GUID} is ignored.")]
-WhereArg = Annotated[str, Field(description="Project or downloaded mod, for source='project' or 'addon'.")]
 
 
 def register(server: MCPServer) -> None:
