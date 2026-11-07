@@ -134,3 +134,13 @@ def test_mod_build_command_and_guards(tmp_path, monkeypatch):
     monkeypatch.setattr(local, "running_processes", lambda: [("ArmaReforgerWorkbenchSteamDiag.exe", 5)])
     with pytest.raises(Exception, match="close Workbench first"):
         mod.build("MyMod", str(tmp_path / "new"))
+
+
+def test_mod_build_refuses_installed_handlers(tmp_path, monkeypatch):
+    proj = tmp_path / "mods" / "MyMod"
+    local.handlers_dir(proj).mkdir(parents=True)
+    (proj / "addon.gproj").write_text('GameProject {\n ID "MyMod"\n GUID "1111111111111111"\n}\n')
+    monkeypatch.setattr(local, "recent_projects", lambda: [proj / "addon.gproj"])
+    with pytest.raises(Exception, match="wb_handlers_remove"):
+        mod.build("MyMod", str(tmp_path / "out"))
+    assert not (tmp_path / "out").exists()

@@ -33,6 +33,7 @@ from enfusion_mcp.game import data
 from enfusion_mcp.game.addons import dependency_closure, known_addons, read_gproj
 from enfusion_mcp.tools import api
 from enfusion_mcp.tools.project import Project, _metas, project_dir, walk_files
+from enfusion_mcp.workbench import local
 
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 CHECKS = ("gproj", "scripts", "syntax", "references", "resources", "naming")
@@ -179,6 +180,11 @@ def validate(project: str, checks: list[str] | None = None) -> str:
                 own_classes.setdefault(name, _rel(f, root))
 
     if "scripts" in run:
+        handlers = local.handlers_dir(root)
+        if handlers.exists():
+            rep.add("scripts", "error", f"{_rel(handlers, root)}/: EnfusionMCP handler scripts are installed. They "
+                                        "would be published with the mod and run in the Workbench of anyone who "
+                                        "opens it: remove them with wb_handlers_remove before building or publishing")
         folders = module_folders(dep_gprojs + [gproj])
         for f in scripts:
             rel = _rel(f, root).lower()
@@ -285,8 +291,8 @@ def register(server: MCPServer) -> None:
         checks: Annotated[list[Literal[CHECKS]] | None, Field(  # type: ignore[valid-type]
             description="Checks to run (default: all): gproj, scripts, syntax, references, resources, naming.")] = None,
     ) -> str:
-        """Check a mod project without building it: .gproj identity and dependencies; script folders and
-        parent classes (against the API data, the mod and its dependencies, including the .pak of downloaded
+        """Check a mod project without building it: .gproj identity and dependencies; script folders,
+        leftover EnfusionMCP handler scripts and parent classes (against the API data, the mod and its dependencies, including the .pak of downloaded
         mods); syntax of every text resource; every {GUID}path reference resolves; duplicate GUIDs, file names
         with broken encoding, files without .meta; class prefixes. Read-only."""
         return validate(project, checks)

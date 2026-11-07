@@ -23,4 +23,4 @@ testpaths = ["tests"]
 addopts = "-p anyio"
 
 [tool.setuptools.package-data]
-"enfusion_mcp.workbench" = ["handlers/*.c"]
+"enfusion_mcp.workbench" = ["handlers/*.c", "debug/*.c", "debug/*.md"]

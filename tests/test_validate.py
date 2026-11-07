@@ -65,3 +65,11 @@ def test_resources(report):
 def test_only_selected_checks(mod):
     out = validate.validate("MyMod", ["naming"])
     assert "[naming]" in out and "[scripts]" not in out
+
+
+def test_installed_handlers_are_an_error(mod):
+    assert "EnfusionMCP handler scripts are installed" not in validate.validate("MyMod")
+    local.handlers_dir(mod).mkdir(parents=True)
+    out = validate.validate("MyMod", ["scripts"])
+    assert "ERROR   Scripts/WorkbenchGame/EnfusionMCP/: EnfusionMCP handler scripts are installed" in out
+    assert "wb_handlers_remove" in out
