@@ -1,16 +1,16 @@
 /**
- * EMCP_WB_GetEntity.c - Entity detail retrieval
+ * GDC_EMCP_WB_GetEntity.c - Entity detail retrieval
  *
  * Finds an entity by name or index and returns detailed information.
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_GetEntity"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_GetEntity"
  */
 
-class EMCP_WB_GetEntityRequest : JsonApiStruct
+class GDC_EMCP_WB_GetEntityRequest : JsonApiStruct
 {
 	string name;
 	int index;
 
-	void EMCP_WB_GetEntityRequest()
+	void GDC_EMCP_WB_GetEntityRequest()
 	{
 		RegV("name");
 		RegV("index");
@@ -18,7 +18,7 @@ class EMCP_WB_GetEntityRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_GetEntityResponse : JsonApiStruct
+class GDC_EMCP_WB_GetEntityResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -36,7 +36,7 @@ class EMCP_WB_GetEntityResponse : JsonApiStruct
 	ref array<string> m_aVarValues;
 	ref array<string> m_aComponentClasses;
 
-	void EMCP_WB_GetEntityResponse()
+	void GDC_EMCP_WB_GetEntityResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -80,17 +80,17 @@ class EMCP_WB_GetEntityResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_GetEntity : NetApiHandler
+class GDC_EMCP_WB_GetEntity : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_GetEntityRequest();
+		return new GDC_EMCP_WB_GetEntityRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_GetEntityRequest req = EMCP_WB_GetEntityRequest.Cast(request);
-		EMCP_WB_GetEntityResponse resp = new EMCP_WB_GetEntityResponse();
+		GDC_EMCP_WB_GetEntityRequest req = GDC_EMCP_WB_GetEntityRequest.Cast(request);
+		GDC_EMCP_WB_GetEntityResponse resp = new GDC_EMCP_WB_GetEntityResponse();
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
 		if (!worldEditor)

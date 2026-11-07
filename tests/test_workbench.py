@@ -13,7 +13,7 @@ from enfusion_mcp.workbench import client as wb, local
 def fake(monkeypatch):
     srv = FakeWorkbench({
         "GetLoadedProjects": lambda p: {"Loaded Projects": ["ArmaReforger", "MyMod"]},
-        "EMCP_WB_Ping": lambda p: {"status": "ok", "mode": "edit"},
+        "GDC_EMCP_WB_Ping": lambda p: {"status": "ok", "mode": "edit"},
         "Fails": lambda p: "Error: something broke",
     })
     monkeypatch.setenv("ENFUSION_WORKBENCH_PORT", str(srv.port))
@@ -22,10 +22,10 @@ def fake(monkeypatch):
 
 
 def test_encode_matches_wire_format():
-    buf = wb.encode_request("EMCP_WB_Ping", {"x": 1}, client_id="C")
+    buf = wb.encode_request("GDC_EMCP_WB_Ping", {"x": 1}, client_id="C")
     assert buf[:4] == struct.pack("<i", 1)
     assert buf[4:13] == struct.pack("<i", 1) + b"C" + struct.pack("<i", 7)[:4]
-    assert buf.endswith(b'{"x": 1, "APIFunc": "EMCP_WB_Ping"}')
+    assert buf.endswith(b'{"x": 1, "APIFunc": "GDC_EMCP_WB_Ping"}')
 
 
 def test_decode_errors():
@@ -43,7 +43,7 @@ def test_call_round_trip(fake):
     client, ctype, params = fake.requests[-1]
     assert (client, ctype, params["APIFunc"]) == ("EnfusionPy", "JsonRPC", "GetLoadedProjects")
     with pytest.raises(wb.WorkbenchApiError) as e:
-        api.call("EMCP_WB_Nope")
+        api.call("GDC_EMCP_WB_Nope")
     assert e.value.missing_function
     with pytest.raises(wb.WorkbenchApiError, match="something broke"):
         api.call("Fails")
@@ -55,13 +55,13 @@ def test_unavailable():
     port = s.getsockname()[1]
     s.close()  # nothing listens on this port any more
     with pytest.raises(wb.WorkbenchUnavailable):
-        wb.NetApi(port=port).call("EMCP_WB_Ping", timeout=2)
+        wb.NetApi(port=port).call("GDC_EMCP_WB_Ping", timeout=2)
 
 
 def test_probe_with_and_without_handlers(fake):
     p = wb_admin.probe(wb.NetApi(port=fake.port))
     assert p["net_api"] and p["handlers"] and p["mode"] == "edit" and p["projects"] == ["ArmaReforger", "MyMod"]
-    del fake.handlers["EMCP_WB_Ping"]
+    del fake.handlers["GDC_EMCP_WB_Ping"]
     p = wb_admin.probe(wb.NetApi(port=fake.port))
     assert p["net_api"] and not p["handlers"] and not p["error"]
 
@@ -87,14 +87,14 @@ def test_handlers_install_and_remove(mod, tmp_path):
     assert local.handlers_state(mod) == "absent"
     out = wb_admin.handlers_install(gproj)
     assert "Installed 18 handler scripts" in out and "wb_handlers_remove" in out
-    assert not (local.handlers_dir(mod) / "EMCP_WB_ExecuteAction.c").exists()  # debug tool, never installed
+    assert not (local.handlers_dir(mod) / "GDC_EMCP_WB_ExecuteAction.c").exists()  # debug tool, never installed
     assert local.handlers_state(mod) == "current"
     # A modified copy is backed up before being replaced.
-    (local.handlers_dir(mod) / "EMCP_WB_Ping.c").write_text("// edited")
+    (local.handlers_dir(mod) / "GDC_EMCP_WB_Ping.c").write_text("// edited")
     assert local.handlers_state(mod) == "different"
     out = wb_admin.handlers_install(gproj)
     assert "Previous content saved to" in out
-    assert list((tmp_path / "backups").rglob("EMCP_WB_Ping.c"))[0].read_text() == "// edited"
+    assert list((tmp_path / "backups").rglob("GDC_EMCP_WB_Ping.c"))[0].read_text() == "// edited"
     out = wb_admin.handlers_remove(gproj)
     assert "Removed" in out and not (mod / "Scripts" / "WorkbenchGame").exists()
     assert "nothing to remove" in wb_admin.handlers_remove(gproj)

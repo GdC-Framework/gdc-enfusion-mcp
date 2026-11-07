@@ -1,17 +1,17 @@
 /**
- * EMCP_WB_Terrain.c - Terrain operations handler
+ * GDC_EMCP_WB_Terrain.c - Terrain operations handler
  *
  * Actions: getHeight, getBounds
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Terrain"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_Terrain"
  */
 
-class EMCP_WB_TerrainRequest : JsonApiStruct
+class GDC_EMCP_WB_TerrainRequest : JsonApiStruct
 {
 	string action;
 	string x;
 	string z;
 
-	void EMCP_WB_TerrainRequest()
+	void GDC_EMCP_WB_TerrainRequest()
 	{
 		RegV("action");
 		RegV("x");
@@ -19,7 +19,7 @@ class EMCP_WB_TerrainRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_TerrainResponse : JsonApiStruct
+class GDC_EMCP_WB_TerrainResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -28,7 +28,7 @@ class EMCP_WB_TerrainResponse : JsonApiStruct
 	string boundsMin;
 	string boundsMax;
 
-	void EMCP_WB_TerrainResponse()
+	void GDC_EMCP_WB_TerrainResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -39,17 +39,17 @@ class EMCP_WB_TerrainResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_Terrain : NetApiHandler
+class GDC_EMCP_WB_Terrain : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_TerrainRequest();
+		return new GDC_EMCP_WB_TerrainRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_TerrainRequest req = EMCP_WB_TerrainRequest.Cast(request);
-		EMCP_WB_TerrainResponse resp = new EMCP_WB_TerrainResponse();
+		GDC_EMCP_WB_TerrainRequest req = GDC_EMCP_WB_TerrainRequest.Cast(request);
+		GDC_EMCP_WB_TerrainResponse resp = new GDC_EMCP_WB_TerrainResponse();
 		resp.action = req.action;
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);

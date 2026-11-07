@@ -1,19 +1,19 @@
 /**
- * EMCP_WB_ScriptEditor.c - Script editor operations handler
+ * GDC_EMCP_WB_ScriptEditor.c - Script editor operations handler
  *
  * Actions: getCurrentFile, getLine, setLine, insertLine, removeLine, getLinesCount, openFile
  * Uses the ScriptEditor Workbench module.
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_ScriptEditor"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_ScriptEditor"
  */
 
-class EMCP_WB_ScriptEditorRequest : JsonApiStruct
+class GDC_EMCP_WB_ScriptEditorRequest : JsonApiStruct
 {
 	string action;
 	int line;
 	string text;
 	string path;
 
-	void EMCP_WB_ScriptEditorRequest()
+	void GDC_EMCP_WB_ScriptEditorRequest()
 	{
 		RegV("action");
 		RegV("line");
@@ -23,7 +23,7 @@ class EMCP_WB_ScriptEditorRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_ScriptEditorResponse : JsonApiStruct
+class GDC_EMCP_WB_ScriptEditorResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -33,7 +33,7 @@ class EMCP_WB_ScriptEditorResponse : JsonApiStruct
 	int linesCount;
 	string lineText;
 
-	void EMCP_WB_ScriptEditorResponse()
+	void GDC_EMCP_WB_ScriptEditorResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -45,17 +45,17 @@ class EMCP_WB_ScriptEditorResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_ScriptEditor : NetApiHandler
+class GDC_EMCP_WB_ScriptEditor : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_ScriptEditorRequest();
+		return new GDC_EMCP_WB_ScriptEditorRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_ScriptEditorRequest req = EMCP_WB_ScriptEditorRequest.Cast(request);
-		EMCP_WB_ScriptEditorResponse resp = new EMCP_WB_ScriptEditorResponse();
+		GDC_EMCP_WB_ScriptEditorRequest req = GDC_EMCP_WB_ScriptEditorRequest.Cast(request);
+		GDC_EMCP_WB_ScriptEditorResponse resp = new GDC_EMCP_WB_ScriptEditorResponse();
 		resp.action = req.action;
 
 		ScriptEditor scriptEditor = Workbench.GetModule(ScriptEditor);

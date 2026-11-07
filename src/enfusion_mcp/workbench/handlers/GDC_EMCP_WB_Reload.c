@@ -1,5 +1,5 @@
 /**
- * EMCP_WB_Reload.c - Script reload handler (enfusion-py version)
+ * GDC_EMCP_WB_Reload.c - Script reload handler (enfusion-py version)
  *
  * scripts = "game" (default): World Editor > Game > Reload Game Scripts (the action named
  *   "Reload Game Scripts" in Workbench's shortcut settings).
@@ -11,42 +11,42 @@
  * "Build > Compile All"...) that do not exist, and answered "compilation triggered" even when
  * nothing ran.
  *
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Reload"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_Reload"
  */
 
-class EMCP_WB_ReloadRequest : JsonApiStruct
+class GDC_EMCP_WB_ReloadRequest : JsonApiStruct
 {
 	string scripts;
 
-	void EMCP_WB_ReloadRequest()
+	void GDC_EMCP_WB_ReloadRequest()
 	{
 		RegV("scripts");
 	}
 }
 
-class EMCP_WB_ReloadResponse : JsonApiStruct
+class GDC_EMCP_WB_ReloadResponse : JsonApiStruct
 {
 	string status;
 	string message;
 
-	void EMCP_WB_ReloadResponse()
+	void GDC_EMCP_WB_ReloadResponse()
 	{
 		RegV("status");
 		RegV("message");
 	}
 }
 
-class EMCP_WB_Reload : NetApiHandler
+class GDC_EMCP_WB_Reload : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_ReloadRequest();
+		return new GDC_EMCP_WB_ReloadRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_ReloadRequest req = EMCP_WB_ReloadRequest.Cast(request);
-		EMCP_WB_ReloadResponse resp = new EMCP_WB_ReloadResponse();
+		GDC_EMCP_WB_ReloadRequest req = GDC_EMCP_WB_ReloadRequest.Cast(request);
+		GDC_EMCP_WB_ReloadResponse resp = new GDC_EMCP_WB_ReloadResponse();
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
 		if (!worldEditor)

@@ -1,18 +1,18 @@
 /**
- * EMCP_WB_Resources.c - Resource operations handler
+ * GDC_EMCP_WB_Resources.c - Resource operations handler
  *
  * Actions: register, rebuild, open
  * Uses the ResourceManager Workbench module.
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Resources"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_Resources"
  */
 
-class EMCP_WB_ResourcesRequest : JsonApiStruct
+class GDC_EMCP_WB_ResourcesRequest : JsonApiStruct
 {
 	string action;
 	string path;
 	bool buildRuntime;
 
-	void EMCP_WB_ResourcesRequest()
+	void GDC_EMCP_WB_ResourcesRequest()
 	{
 		RegV("action");
 		RegV("path");
@@ -20,14 +20,14 @@ class EMCP_WB_ResourcesRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_ResourcesResponse : JsonApiStruct
+class GDC_EMCP_WB_ResourcesResponse : JsonApiStruct
 {
 	string status;
 	string message;
 	string action;
 	string path;
 
-	void EMCP_WB_ResourcesResponse()
+	void GDC_EMCP_WB_ResourcesResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -36,17 +36,17 @@ class EMCP_WB_ResourcesResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_Resources : NetApiHandler
+class GDC_EMCP_WB_Resources : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_ResourcesRequest();
+		return new GDC_EMCP_WB_ResourcesRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_ResourcesRequest req = EMCP_WB_ResourcesRequest.Cast(request);
-		EMCP_WB_ResourcesResponse resp = new EMCP_WB_ResourcesResponse();
+		GDC_EMCP_WB_ResourcesRequest req = GDC_EMCP_WB_ResourcesRequest.Cast(request);
+		GDC_EMCP_WB_ResourcesResponse resp = new GDC_EMCP_WB_ResourcesResponse();
 		resp.action = req.action;
 		resp.path = req.path;
 

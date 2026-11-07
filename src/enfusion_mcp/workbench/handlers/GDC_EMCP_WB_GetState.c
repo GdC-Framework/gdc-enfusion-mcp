@@ -1,20 +1,20 @@
 /**
- * EMCP_WB_GetState.c - Full state snapshot handler
+ * GDC_EMCP_WB_GetState.c - Full state snapshot handler
  *
  * Returns a comprehensive snapshot of the current Workbench/WorldEditor state.
  * No request parameters needed.
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_GetState"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_GetState"
  */
 
-class EMCP_WB_GetStateRequest : JsonApiStruct
+class GDC_EMCP_WB_GetStateRequest : JsonApiStruct
 {
-	void EMCP_WB_GetStateRequest()
+	void GDC_EMCP_WB_GetStateRequest()
 	{
 		// No request parameters
 	}
 }
 
-class EMCP_WB_GetStateResponse : JsonApiStruct
+class GDC_EMCP_WB_GetStateResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -30,7 +30,7 @@ class EMCP_WB_GetStateResponse : JsonApiStruct
 	// Selected entity names
 	ref array<string> m_aSelectedNames;
 
-	void EMCP_WB_GetStateResponse()
+	void GDC_EMCP_WB_GetStateResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -57,16 +57,16 @@ class EMCP_WB_GetStateResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_GetState : NetApiHandler
+class GDC_EMCP_WB_GetState : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_GetStateRequest();
+		return new GDC_EMCP_WB_GetStateRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_GetStateResponse resp = new EMCP_WB_GetStateResponse();
+		GDC_EMCP_WB_GetStateResponse resp = new GDC_EMCP_WB_GetStateResponse();
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
 		if (!worldEditor)

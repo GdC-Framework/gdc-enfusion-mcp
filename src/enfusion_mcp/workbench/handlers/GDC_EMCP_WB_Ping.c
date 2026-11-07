@@ -1,25 +1,25 @@
 /**
- * EMCP_WB_Ping.c - Health check handler for EnfusionMCP Workbench bridge
+ * GDC_EMCP_WB_Ping.c - Health check handler for EnfusionMCP Workbench bridge
  *
  * Returns status and current editor mode (edit vs game).
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Ping"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_Ping"
  */
 
-class EMCP_WB_PingRequest : JsonApiStruct
+class GDC_EMCP_WB_PingRequest : JsonApiStruct
 {
-	void EMCP_WB_PingRequest()
+	void GDC_EMCP_WB_PingRequest()
 	{
 		// No request parameters needed for ping
 	}
 }
 
-class EMCP_WB_PingResponse : JsonApiStruct
+class GDC_EMCP_WB_PingResponse : JsonApiStruct
 {
 	string status;
 	string mode;
 	string message;
 
-	void EMCP_WB_PingResponse()
+	void GDC_EMCP_WB_PingResponse()
 	{
 		RegV("status");
 		RegV("mode");
@@ -27,16 +27,16 @@ class EMCP_WB_PingResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_Ping : NetApiHandler
+class GDC_EMCP_WB_Ping : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_PingRequest();
+		return new GDC_EMCP_WB_PingRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_PingResponse resp = new EMCP_WB_PingResponse();
+		GDC_EMCP_WB_PingResponse resp = new GDC_EMCP_WB_PingResponse();
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
 		if (!worldEditor)

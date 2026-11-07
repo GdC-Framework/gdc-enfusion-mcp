@@ -1,29 +1,29 @@
 /**
- * EMCP_WB_Clipboard.c - Clipboard operations handler
+ * GDC_EMCP_WB_Clipboard.c - Clipboard operations handler
  *
  * Actions: copy, cut, paste, pasteAtCursor, duplicate, hasCopied
  * All operate on the current editor selection.
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Clipboard"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_Clipboard"
  */
 
-class EMCP_WB_ClipboardRequest : JsonApiStruct
+class GDC_EMCP_WB_ClipboardRequest : JsonApiStruct
 {
 	string action;
 
-	void EMCP_WB_ClipboardRequest()
+	void GDC_EMCP_WB_ClipboardRequest()
 	{
 		RegV("action");
 	}
 }
 
-class EMCP_WB_ClipboardResponse : JsonApiStruct
+class GDC_EMCP_WB_ClipboardResponse : JsonApiStruct
 {
 	string status;
 	string message;
 	string action;
 	bool result;
 
-	void EMCP_WB_ClipboardResponse()
+	void GDC_EMCP_WB_ClipboardResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -32,17 +32,17 @@ class EMCP_WB_ClipboardResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_Clipboard : NetApiHandler
+class GDC_EMCP_WB_Clipboard : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_ClipboardRequest();
+		return new GDC_EMCP_WB_ClipboardRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_ClipboardRequest req = EMCP_WB_ClipboardRequest.Cast(request);
-		EMCP_WB_ClipboardResponse resp = new EMCP_WB_ClipboardResponse();
+		GDC_EMCP_WB_ClipboardRequest req = GDC_EMCP_WB_ClipboardRequest.Cast(request);
+		GDC_EMCP_WB_ClipboardResponse resp = new GDC_EMCP_WB_ClipboardResponse();
 		resp.action = req.action;
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);

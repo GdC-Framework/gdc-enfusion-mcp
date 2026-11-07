@@ -38,7 +38,7 @@ def call(func: str, params: dict | None = None) -> dict:
 
 
 def state() -> str:
-    s = call("EMCP_WB_GetState")
+    s = call("GDC_EMCP_WB_GetState")
     if s.get("mode") != "edit":
         return f"Mode: {s.get('mode')}. {s.get('message', '')}".strip()
     lines = [
@@ -51,13 +51,13 @@ def state() -> str:
     ]
     if s.get("boundsMin"):
         lines.append(f"World bounds: {s['boundsMin']} .. {s['boundsMax']}")
-    clip = call("EMCP_WB_Clipboard", {"action": "hasCopied"})
+    clip = call("GDC_EMCP_WB_Clipboard", {"action": "hasCopied"})
     lines.append("Clipboard: " + ("has copied entities" if clip.get("result") else "empty"))
     return "\n".join(lines)
 
 
 def entities_list(offset: int = 0, limit: int = 50, name_filter: str = "") -> str:
-    r = call("EMCP_WB_ListEntities", {"offset": offset, "limit": limit, "nameFilter": name_filter})
+    r = call("GDC_EMCP_WB_ListEntities", {"offset": offset, "limit": limit, "nameFilter": name_filter})
     ents = r.get("entities") or []
     lines = [f"Entities {offset}..{offset + len(ents) - 1} of {r.get('totalCount')}"
              + (f' matching "{name_filter}"' if name_filter else "") + ":" if ents else "No entity."]
@@ -77,7 +77,7 @@ def _who(name: str, index: int) -> dict:
 def entity_get(name: str = "", index: int = -1, part: str = "details", component: str = "", prop: str = "") -> str:
     who = _who(name, index)
     if part == "details":
-        r = call("EMCP_WB_GetEntity", who)
+        r = call("GDC_EMCP_WB_GetEntity", who)
         set_props = [p for p in r.get("properties") or [] if isinstance(p, dict)]
         lines = [f"{r.get('name') or '(unnamed)'}  ({r.get('className')})",
                  f"Position: {r.get('position')}   Rotation: {r.get('rotation')}",
@@ -89,32 +89,32 @@ def entity_get(name: str = "", index: int = -1, part: str = "details", component
     if not name:
         raise ToolError(f'part="{part}" needs the entity name.')
     if part == "components":
-        r = call("EMCP_WB_Components", {"action": "list", "entityName": name})
+        r = call("GDC_EMCP_WB_Components", {"action": "list", "entityName": name})
         comps = r.get("components") or []
         return f"{r.get('componentCount', len(comps))} component(s)" + "".join(
             f"\n  [{i}] {c.get('className', c) if isinstance(c, dict) else c}" for i, c in enumerate(comps))
     if part == "properties":
-        r = call("EMCP_WB_ModifyEntity", {"action": "listProperties", "name": name, "propertyPath": component})
+        r = call("GDC_EMCP_WB_ModifyEntity", {"action": "listProperties", "name": name, "propertyPath": component})
         return f"Variables of {component or name}: {r.get('message', '')}"
     if part in ("property", "array_items"):
         if not prop:
             raise ToolError(f'part="{part}" needs prop (the variable name).')
         action = "getProperty" if part == "property" else "listArrayItems"
-        r = call("EMCP_WB_ModifyEntity", {"action": action, "name": name, "propertyPath": component, "propertyKey": prop})
+        r = call("GDC_EMCP_WB_ModifyEntity", {"action": action, "name": name, "propertyPath": component, "propertyKey": prop})
         owner = f"{name}.{component}" if component else name
         return f"{owner}.{prop} = {r.get('message', '')}" if part == "property" else f"{owner}.{prop}: {r.get('message', '')}"
     if part == "layer":
-        r = call("EMCP_WB_Layers", {"action": "getEntityLayer", "subScene": -1, "entityName": name})
+        r = call("GDC_EMCP_WB_Layers", {"action": "getEntityLayer", "subScene": -1, "entityName": name})
         where = r.get("path") or f"id {r.get('layerID')}"
         return f"{name}: layer {where} (sub-scene {r.get('currentSubScene')})"
     if part == "prefab":
-        r = call("EMCP_WB_Prefabs", {"action": "getAncestor", "entityName": name})
+        r = call("GDC_EMCP_WB_Prefabs", {"action": "getAncestor", "entityName": name})
         return f"{name}: prefab {r.get('ancestorPath') or '(none: not created from a prefab)'}"
     raise ToolError(f"Unknown part {part}.")
 
 
 def layers_list() -> str:
-    r = call("EMCP_WB_Layers", {"action": "list", "subScene": -1})
+    r = call("GDC_EMCP_WB_Layers", {"action": "list", "subScene": -1})
     layers = [l for l in r.get("layers") or [] if isinstance(l, dict)]
     if layers and "path" not in layers[0]:
         # Handler scripts older than the enfusion-py version: ids only.
@@ -130,26 +130,26 @@ def layers_list() -> str:
 
 def terrain_get(what: str = "height", x: float | None = None, z: float | None = None) -> str:
     if what == "bounds":
-        r = call("EMCP_WB_Terrain", {"action": "getBounds"})
+        r = call("GDC_EMCP_WB_Terrain", {"action": "getBounds"})
         return f"Terrain bounds: {r.get('boundsMin')} .. {r.get('boundsMax')}"
     if x is None or z is None:
         raise ToolError("what='height' needs x and z.")
-    r = call("EMCP_WB_Terrain", {"action": "getHeight", "x": str(x), "z": str(z)})
+    r = call("GDC_EMCP_WB_Terrain", {"action": "getHeight", "x": str(x), "z": str(z)})
     return f"Terrain height at ({x}, {z}): {r.get('height')} m"
 
 
 def script_editor_get(what: str = "current_file", line: int = -1) -> str:
     if what == "current_file":
-        r = call("EMCP_WB_ScriptEditor", {"action": "getCurrentFile"})
+        r = call("GDC_EMCP_WB_ScriptEditor", {"action": "getCurrentFile"})
         if not r.get("currentFile"):
             return "No file open in the Script Editor."
         return f"{r['currentFile']} (line {r.get('currentLine')} of {r.get('linesCount')})"
     if what == "lines_count":
-        r = call("EMCP_WB_ScriptEditor", {"action": "getLinesCount"})
+        r = call("GDC_EMCP_WB_ScriptEditor", {"action": "getLinesCount"})
         return f"{r.get('linesCount')} lines"
     if line < 0:
         raise ToolError("what='line' needs a line number.")
-    r = call("EMCP_WB_ScriptEditor", {"action": "getLine", "line": line})
+    r = call("GDC_EMCP_WB_ScriptEditor", {"action": "getLine", "line": line})
     return f"{line}: {r.get('lineText', '')}"
 
 

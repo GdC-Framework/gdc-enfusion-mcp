@@ -1,18 +1,18 @@
 /**
- * EMCP_WB_EditorControl.c - Editor mode control handler
+ * GDC_EMCP_WB_EditorControl.c - Editor mode control handler
  *
  * Supports actions: play, stop, save, undo, redo, openResource
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_EditorControl"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_EditorControl"
  */
 
-class EMCP_WB_EditorControlRequest : JsonApiStruct
+class GDC_EMCP_WB_EditorControlRequest : JsonApiStruct
 {
 	string action;
 	bool debugMode;
 	bool fullScreen;
 	string path;
 
-	void EMCP_WB_EditorControlRequest()
+	void GDC_EMCP_WB_EditorControlRequest()
 	{
 		RegV("action");
 		RegV("debugMode");
@@ -21,13 +21,13 @@ class EMCP_WB_EditorControlRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_EditorControlResponse : JsonApiStruct
+class GDC_EMCP_WB_EditorControlResponse : JsonApiStruct
 {
 	string status;
 	string action;
 	string message;
 
-	void EMCP_WB_EditorControlResponse()
+	void GDC_EMCP_WB_EditorControlResponse()
 	{
 		RegV("status");
 		RegV("action");
@@ -35,17 +35,17 @@ class EMCP_WB_EditorControlResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_EditorControl : NetApiHandler
+class GDC_EMCP_WB_EditorControl : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_EditorControlRequest();
+		return new GDC_EMCP_WB_EditorControlRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_EditorControlRequest req = EMCP_WB_EditorControlRequest.Cast(request);
-		EMCP_WB_EditorControlResponse resp = new EMCP_WB_EditorControlResponse();
+		GDC_EMCP_WB_EditorControlRequest req = GDC_EMCP_WB_EditorControlRequest.Cast(request);
+		GDC_EMCP_WB_EditorControlResponse resp = new GDC_EMCP_WB_EditorControlResponse();
 		resp.action = req.action;
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);

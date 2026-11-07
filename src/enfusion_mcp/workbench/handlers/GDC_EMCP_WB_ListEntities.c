@@ -1,18 +1,18 @@
 /**
- * EMCP_WB_ListEntities.c - Entity listing with pagination and name filter
+ * GDC_EMCP_WB_ListEntities.c - Entity listing with pagination and name filter
  *
  * Lists editor entities with offset/limit pagination.
  * Uses OnPack() to build JSON array dynamically via StartArray/EndArray.
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_ListEntities"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_ListEntities"
  */
 
-class EMCP_WB_ListEntitiesRequest : JsonApiStruct
+class GDC_EMCP_WB_ListEntitiesRequest : JsonApiStruct
 {
 	int offset;
 	int limit;
 	string nameFilter;
 
-	void EMCP_WB_ListEntitiesRequest()
+	void GDC_EMCP_WB_ListEntitiesRequest()
 	{
 		RegV("offset");
 		RegV("limit");
@@ -20,7 +20,7 @@ class EMCP_WB_ListEntitiesRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_ListEntitiesResponse : JsonApiStruct
+class GDC_EMCP_WB_ListEntitiesResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -33,7 +33,7 @@ class EMCP_WB_ListEntitiesResponse : JsonApiStruct
 	ref array<string> m_aClassNames;
 	ref array<string> m_aPositions;
 
-	void EMCP_WB_ListEntitiesResponse()
+	void GDC_EMCP_WB_ListEntitiesResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -61,17 +61,17 @@ class EMCP_WB_ListEntitiesResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_ListEntities : NetApiHandler
+class GDC_EMCP_WB_ListEntities : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_ListEntitiesRequest();
+		return new GDC_EMCP_WB_ListEntitiesRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_ListEntitiesRequest req = EMCP_WB_ListEntitiesRequest.Cast(request);
-		EMCP_WB_ListEntitiesResponse resp = new EMCP_WB_ListEntitiesResponse();
+		GDC_EMCP_WB_ListEntitiesRequest req = GDC_EMCP_WB_ListEntitiesRequest.Cast(request);
+		GDC_EMCP_WB_ListEntitiesResponse resp = new GDC_EMCP_WB_ListEntitiesResponse();
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
 		if (!worldEditor)

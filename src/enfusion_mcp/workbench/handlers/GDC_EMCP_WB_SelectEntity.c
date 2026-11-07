@@ -1,5 +1,5 @@
 /**
- * EMCP_WB_SelectEntity.c - Selection management handler
+ * GDC_EMCP_WB_SelectEntity.c - Selection management handler
  *
  * Actions: select, deselect, clear, getSelected
  * Note: The WorldEditorAPI does not expose AddToEntitySelection publicly.
@@ -8,22 +8,22 @@
  * "clear" uses ClearEntitySelection.
  * "getSelected" iterates GetSelectedEntity.
  *
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_SelectEntity"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_SelectEntity"
  */
 
-class EMCP_WB_SelectEntityRequest : JsonApiStruct
+class GDC_EMCP_WB_SelectEntityRequest : JsonApiStruct
 {
 	string action;
 	string name;
 
-	void EMCP_WB_SelectEntityRequest()
+	void GDC_EMCP_WB_SelectEntityRequest()
 	{
 		RegV("action");
 		RegV("name");
 	}
 }
 
-class EMCP_WB_SelectEntityResponse : JsonApiStruct
+class GDC_EMCP_WB_SelectEntityResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -34,7 +34,7 @@ class EMCP_WB_SelectEntityResponse : JsonApiStruct
 	ref array<string> m_aSelectedNames;
 	ref array<string> m_aSelectedClasses;
 
-	void EMCP_WB_SelectEntityResponse()
+	void GDC_EMCP_WB_SelectEntityResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -62,7 +62,7 @@ class EMCP_WB_SelectEntityResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_SelectEntity : NetApiHandler
+class GDC_EMCP_WB_SelectEntity : NetApiHandler
 {
 	//------------------------------------------------------------------------------------------------
 	static IEntitySource FindEntityByName(WorldEditorAPI api, string name)
@@ -80,14 +80,14 @@ class EMCP_WB_SelectEntity : NetApiHandler
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_SelectEntityRequest();
+		return new GDC_EMCP_WB_SelectEntityRequest();
 	}
 
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_SelectEntityRequest req = EMCP_WB_SelectEntityRequest.Cast(request);
-		EMCP_WB_SelectEntityResponse resp = new EMCP_WB_SelectEntityResponse();
+		GDC_EMCP_WB_SelectEntityRequest req = GDC_EMCP_WB_SelectEntityRequest.Cast(request);
+		GDC_EMCP_WB_SelectEntityResponse resp = new GDC_EMCP_WB_SelectEntityResponse();
 		resp.action = req.action;
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);

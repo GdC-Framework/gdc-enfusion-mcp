@@ -39,21 +39,21 @@ def _vec(value: str, what: str) -> str:
 
 
 def _edit_mode() -> None:
-    s = call("EMCP_WB_GetState")
+    s = call("GDC_EMCP_WB_GetState")
     if s.get("mode") != "edit":
         raise ToolError("The World Editor is not in edit mode with a world open (see wb_state; wb_editor stop).")
 
 
 def entity_create(prefab: str, position: str, rotation: str = "0 0 0", name: str = "", layer_id: int = -1) -> str:
     _edit_mode()
-    r = call("EMCP_WB_CreateEntity", {"prefab": prefab, "position": _vec(position, "position"),
+    r = call("GDC_EMCP_WB_CreateEntity", {"prefab": prefab, "position": _vec(position, "position"),
                                       "rotation": _vec(rotation, "rotation"), "name": name, "layerID": layer_id})
     return r.get("message") or f"Created {name or 'entity'} from {prefab}."
 
 
 def entity_delete(name: str) -> str:
     _edit_mode()
-    return call("EMCP_WB_DeleteEntity", {"name": name}).get("message") or f"Deleted {name}."
+    return call("GDC_EMCP_WB_DeleteEntity", {"name": name}).get("message") or f"Deleted {name}."
 
 
 ENTITY_ACTIONS = {
@@ -73,7 +73,7 @@ def entity_set(name: str, action: str, value: str = "", container: str = "", pro
         raise ToolError(f"action '{action}' needs prop (the variable name).")
     if action == "remove_array_item" and index < 0:
         raise ToolError("remove_array_item needs index.")
-    r = call("EMCP_WB_ModifyEntity", {"name": name, "action": ENTITY_ACTIONS[action], "value": value,
+    r = call("GDC_EMCP_WB_ModifyEntity", {"name": name, "action": ENTITY_ACTIONS[action], "value": value,
                                       "propertyPath": container, "propertyKey": prop, "memberIndex": index})
     return r.get("message") or "Done."
 
@@ -84,7 +84,7 @@ def component_set(name: str, action: str, component_class: str = "", component_i
         raise ToolError("add needs component_class.")
     if action == "remove" and not component_class and component_index < 0:
         raise ToolError("remove needs component_class or component_index (see wb_entity_get part='components').")
-    r = call("EMCP_WB_Components", {"entityName": name, "action": action, "componentClass": component_class,
+    r = call("GDC_EMCP_WB_Components", {"entityName": name, "action": action, "componentClass": component_class,
                                     "componentIndex": component_index})
     return r.get("message") or "Done."
 
@@ -93,7 +93,7 @@ def selection_set(action: str, name: str = "") -> str:
     _edit_mode()
     if action != "clear" and not name:
         raise ToolError(f"{action} needs an entity name.")
-    r = call("EMCP_WB_SelectEntity", {"action": action, "name": name})
+    r = call("GDC_EMCP_WB_SelectEntity", {"action": action, "name": name})
     return (r.get("message") or "Done.") + f" Selected now: {r.get('selectedCount', '?')}."
 
 
@@ -102,16 +102,16 @@ CLIPBOARD = {"copy": "copy", "cut": "cut", "paste": "paste", "paste_at_cursor": 
 
 def clipboard(action: str) -> str:
     _edit_mode()
-    return call("EMCP_WB_Clipboard", {"action": CLIPBOARD[action]}).get("message") or "Done."
+    return call("GDC_EMCP_WB_Clipboard", {"action": CLIPBOARD[action]}).get("message") or "Done."
 
 
 def editor(action: str, debug: bool = False, fullscreen: bool = False) -> str:
-    r = call("EMCP_WB_EditorControl", {"action": action, "debugMode": debug, "fullScreen": fullscreen})
+    r = call("GDC_EMCP_WB_EditorControl", {"action": action, "debugMode": debug, "fullScreen": fullscreen})
     return r.get("message") or "Done."
 
 
 def open_resource(path: str) -> str:
-    return call("EMCP_WB_EditorControl", {"action": "openResource", "path": path}).get("message") or "Done."
+    return call("GDC_EMCP_WB_EditorControl", {"action": "openResource", "path": path}).get("message") or "Done."
 
 
 def loaded_projects() -> list[str]:
@@ -141,7 +141,7 @@ LAYER_ACTIONS = {"create": "create", "create_folder": "createFolder", "rename": 
 
 def layers_set(action: str, path: str = "", name: str = "", parent_path: str = "", entity: str = "") -> str:
     _edit_mode()
-    r = call("EMCP_WB_Layers", {"action": LAYER_ACTIONS[action], "subScene": -1, "path": path, "name": name,
+    r = call("GDC_EMCP_WB_Layers", {"action": LAYER_ACTIONS[action], "subScene": -1, "path": path, "name": name,
                                 "parentPath": parent_path, "entityName": entity})
     if "activeLayer" not in r:
         raise ToolError("The handler scripts loaded in Workbench are the old version without layer editing: "
@@ -155,7 +155,7 @@ def world_files(world_path: Path) -> list[Path]:
 
 
 def world_save() -> str:
-    s = call("EMCP_WB_GetState")
+    s = call("GDC_EMCP_WB_GetState")
     if s.get("mode") != "edit":
         raise ToolError("No world open in edit mode (see wb_state).")
     raw = s.get("worldPath") or ""
@@ -165,7 +165,7 @@ def world_save() -> str:
                         "Workbench yourself.")
     world = resolve_world(raw)
     saved = backup(world_files(world), "world_save")
-    r = call("EMCP_WB_EditorControl", {"action": "save"})
+    r = call("GDC_EMCP_WB_EditorControl", {"action": "save"})
     return f"{r.get('message') or 'Saved.'} ({world})\nBackup of the previous files: {saved}"
 
 

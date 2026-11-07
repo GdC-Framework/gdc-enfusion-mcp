@@ -81,7 +81,7 @@ def prefab_create(entity: str, path: str) -> str:
     pid, target = resolve(path, must_exist=False)
     saved = backup([target, target.with_name(target.name + ".meta")], "prefab_create")
     target.parent.mkdir(parents=True, exist_ok=True)
-    call("EMCP_WB_Prefabs", {"action": "createTemplate", "entityName": entity, "templatePath": str(target)})
+    call("GDC_EMCP_WB_Prefabs", {"action": "createTemplate", "entityName": entity, "templatePath": str(target)})
     return f"Prefab created from {entity}: {target}" + (f"\nPrevious files saved to {saved}" if saved else "")
 
 
@@ -91,7 +91,7 @@ def resource_register(path: str, build_runtime: bool = False) -> str:
     _, target = resolve(path, must_exist=True)
     meta = target.with_name(target.name + ".meta")
     saved = backup([meta], "resource_register")
-    r = call("EMCP_WB_Resources", {"action": "register", "path": str(target), "buildRuntime": build_runtime})
+    r = call("GDC_EMCP_WB_Resources", {"action": "register", "path": str(target), "buildRuntime": build_runtime})
     out = r.get("message") or "Registered."
     if meta.is_file():
         m = re.search(r'Name\s+"(\{[0-9A-F]{16}\}[^"]*)"', meta.read_text(encoding="utf-8", errors="replace"))
@@ -101,17 +101,17 @@ def resource_register(path: str, build_runtime: bool = False) -> str:
 
 def resource_rebuild(path: str) -> str:
     _, target = resolve(path, must_exist=True)
-    return call("EMCP_WB_Resources", {"action": "rebuild", "path": str(target)}).get("message") or "Rebuild started."
+    return call("GDC_EMCP_WB_Resources", {"action": "rebuild", "path": str(target)}).get("message") or "Rebuild started."
 
 
 # ── Scripts ──────────────────────────────────────────────────────────────────
 
 def reload(scripts: str = "game") -> str:
-    return call("EMCP_WB_Reload", {"scripts": scripts}).get("message") or "Reload started."
+    return call("GDC_EMCP_WB_Reload", {"scripts": scripts}).get("message") or "Reload started."
 
 
 def script_editor_open(path: str) -> str:
-    return call("EMCP_WB_ScriptEditor", {"action": "openFile", "path": path}).get("message") or "Opened."
+    return call("GDC_EMCP_WB_ScriptEditor", {"action": "openFile", "path": path}).get("message") or "Opened."
 
 
 # ── Localization ─────────────────────────────────────────────────────────────
@@ -125,14 +125,14 @@ def _project_relative(path: str) -> tuple[Path, str]:
 
 def localization_open(path: str) -> str:
     _, rel = _project_relative(path)
-    r = call("EMCP_WB_Localization", {"action": "open", "path": rel})
+    r = call("GDC_EMCP_WB_Localization", {"action": "open", "path": rel})
     if "Unknown action" in r.get("message", ""):
         raise ToolError("Old handler scripts: update them (wb_handlers_install) and restart Workbench.")
     return r.get("message") or "Opened."
 
 
 def localization_get(offset: int = 0, limit: int = 100) -> str:
-    r = call("EMCP_WB_Localization", {"action": "getTable", "offset": offset, "limit": limit})
+    r = call("GDC_EMCP_WB_Localization", {"action": "getTable", "offset": offset, "limit": limit})
     items = [i for i in r.get("items") or [] if isinstance(i, dict)]
     total = r.get("tableItemCount", 0)
     lines = [f"String table: {total} items" + (f" (showing {offset}..{offset + len(items) - 1})" if items else "")]
@@ -148,7 +148,7 @@ LOC_ACTIONS = ("insert", "delete", "modify")
 def localization_set(action: str, item_id: str, prop: str = "", value: str = "") -> str:
     if action == "modify" and not prop:
         raise ToolError("modify needs prop, e.g. 'Target_en_us'.")
-    r = call("EMCP_WB_Localization", {"action": action, "itemId": item_id, "property": prop, "value": value})
+    r = call("GDC_EMCP_WB_Localization", {"action": action, "itemId": item_id, "property": prop, "value": value})
     return r.get("message") or "Done."
 
 
@@ -157,7 +157,7 @@ def localization_save(path: str) -> str:
     saved = backup([target], "localization_save")
     # No re-open before saving: opening a modified table makes Workbench ask "save changes?"
     # in a dialog, which blocks the Net API until the user answers (seen live 07/11/2026).
-    r = call("EMCP_WB_Localization", {"action": "save"})
+    r = call("GDC_EMCP_WB_Localization", {"action": "save"})
     return f"{r.get('message') or 'Saved.'} ({target})\nPrevious version saved to {saved}"
 
 

@@ -27,12 +27,12 @@ def fake(monkeypatch, world):
         return {"status": "ok", "message": "World saved"}
 
     srv = FakeWorkbench({
-        "EMCP_WB_GetState": lambda p: state,
+        "GDC_EMCP_WB_GetState": lambda p: state,
         "GetLoadedProjects": lambda p: {"Loaded Projects": ["ArmaReforger", "SandBox"]},
-        "EMCP_WB_EditorControl": save,
-        "EMCP_WB_ModifyEntity": lambda p: {"status": "ok", "message": f"{p['action']} {p['value']}"},
-        "EMCP_WB_Layers": lambda p: {"status": "ok", "message": f"{p['action']} done", "activeLayer": "default"},
-        "EMCP_WB_Clipboard": lambda p: {"status": "ok", "result": 0},
+        "GDC_EMCP_WB_EditorControl": save,
+        "GDC_EMCP_WB_ModifyEntity": lambda p: {"status": "ok", "message": f"{p['action']} {p['value']}"},
+        "GDC_EMCP_WB_Layers": lambda p: {"status": "ok", "message": f"{p['action']} done", "activeLayer": "default"},
+        "GDC_EMCP_WB_Clipboard": lambda p: {"status": "ok", "result": 0},
     })
     srv.state = state
     monkeypatch.setenv("ENFUSION_WORKBENCH_PORT", str(srv.port))
@@ -53,7 +53,7 @@ def test_world_save_refuses_without_path(fake):
     fake.state["worldPath"] = ""
     with pytest.raises(ToolError, match="cannot be backed up"):
         wb_write.world_save()
-    assert not any(r[2]["APIFunc"] == "EMCP_WB_EditorControl" for r in fake.requests)
+    assert not any(r[2]["APIFunc"] == "GDC_EMCP_WB_EditorControl" for r in fake.requests)
 
 
 def test_entity_set_checks(fake):
@@ -66,7 +66,7 @@ def test_entity_set_checks(fake):
 
 def test_layers_set_and_old_scripts(fake):
     assert "create done" in wb_write.layers_set("create", name="L")
-    fake.handlers["EMCP_WB_Layers"] = lambda p: {"status": "ok", "message": "Found 1 layers"}
+    fake.handlers["GDC_EMCP_WB_Layers"] = lambda p: {"status": "ok", "message": "Found 1 layers"}
     with pytest.raises(ToolError, match="old version"):
         wb_write.layers_set("create", name="L")
 

@@ -1,31 +1,31 @@
 /**
- * EMCP_WB_DeleteEntity.c - Delete entity by name
+ * GDC_EMCP_WB_DeleteEntity.c - Delete entity by name
  *
  * Finds an entity by name and deletes it using the WorldEditorAPI.
  * Uses the confirmed DeleteEntity method from the 84-method WorldEditorAPI.
  * Falls back to selection + CutSelectedEntities if direct delete is unavailable.
  *
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_DeleteEntity"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_DeleteEntity"
  */
 
-class EMCP_WB_DeleteEntityRequest : JsonApiStruct
+class GDC_EMCP_WB_DeleteEntityRequest : JsonApiStruct
 {
 	string name;
 
-	void EMCP_WB_DeleteEntityRequest()
+	void GDC_EMCP_WB_DeleteEntityRequest()
 	{
 		RegV("name");
 	}
 }
 
-class EMCP_WB_DeleteEntityResponse : JsonApiStruct
+class GDC_EMCP_WB_DeleteEntityResponse : JsonApiStruct
 {
 	string status;
 	string message;
 	string deletedName;
 	string deletedClass;
 
-	void EMCP_WB_DeleteEntityResponse()
+	void GDC_EMCP_WB_DeleteEntityResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -34,7 +34,7 @@ class EMCP_WB_DeleteEntityResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_DeleteEntity : NetApiHandler
+class GDC_EMCP_WB_DeleteEntity : NetApiHandler
 {
 	//------------------------------------------------------------------------------------------------
 	static IEntitySource FindEntityByName(WorldEditorAPI api, string name)
@@ -52,14 +52,14 @@ class EMCP_WB_DeleteEntity : NetApiHandler
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_DeleteEntityRequest();
+		return new GDC_EMCP_WB_DeleteEntityRequest();
 	}
 
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_DeleteEntityRequest req = EMCP_WB_DeleteEntityRequest.Cast(request);
-		EMCP_WB_DeleteEntityResponse resp = new EMCP_WB_DeleteEntityResponse();
+		GDC_EMCP_WB_DeleteEntityRequest req = GDC_EMCP_WB_DeleteEntityRequest.Cast(request);
+		GDC_EMCP_WB_DeleteEntityResponse resp = new GDC_EMCP_WB_DeleteEntityResponse();
 
 		if (req.name == "")
 		{

@@ -1,17 +1,17 @@
 /**
- * EMCP_WB_Prefabs.c - Prefab operations handler
+ * GDC_EMCP_WB_Prefabs.c - Prefab operations handler
  *
  * Actions: createTemplate, save, getAncestor
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Prefabs"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_Prefabs"
  */
 
-class EMCP_WB_PrefabsRequest : JsonApiStruct
+class GDC_EMCP_WB_PrefabsRequest : JsonApiStruct
 {
 	string action;
 	string entityName;
 	string templatePath;
 
-	void EMCP_WB_PrefabsRequest()
+	void GDC_EMCP_WB_PrefabsRequest()
 	{
 		RegV("action");
 		RegV("entityName");
@@ -19,7 +19,7 @@ class EMCP_WB_PrefabsRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_PrefabsResponse : JsonApiStruct
+class GDC_EMCP_WB_PrefabsResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -27,7 +27,7 @@ class EMCP_WB_PrefabsResponse : JsonApiStruct
 	string entityName;
 	string ancestorPath;
 
-	void EMCP_WB_PrefabsResponse()
+	void GDC_EMCP_WB_PrefabsResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -37,7 +37,7 @@ class EMCP_WB_PrefabsResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_Prefabs : NetApiHandler
+class GDC_EMCP_WB_Prefabs : NetApiHandler
 {
 	//------------------------------------------------------------------------------------------------
 	static IEntitySource FindEntityByName(WorldEditorAPI api, string name)
@@ -55,14 +55,14 @@ class EMCP_WB_Prefabs : NetApiHandler
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_PrefabsRequest();
+		return new GDC_EMCP_WB_PrefabsRequest();
 	}
 
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_PrefabsRequest req = EMCP_WB_PrefabsRequest.Cast(request);
-		EMCP_WB_PrefabsResponse resp = new EMCP_WB_PrefabsResponse();
+		GDC_EMCP_WB_PrefabsRequest req = GDC_EMCP_WB_PrefabsRequest.Cast(request);
+		GDC_EMCP_WB_PrefabsResponse resp = new GDC_EMCP_WB_PrefabsResponse();
 		resp.action = req.action;
 		resp.entityName = req.entityName;
 

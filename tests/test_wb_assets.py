@@ -33,11 +33,11 @@ def fake(monkeypatch, project):
 
     srv = FakeWorkbench({
         "GetLoadedProjects": lambda p: {"Loaded Projects": ["ArmaReforger", "SandBox"]},
-        "EMCP_WB_GetState": lambda p: {"status": "ok", "mode": "edit"},
-        "EMCP_WB_Prefabs": prefabs,
-        "EMCP_WB_Resources": resources,
-        "EMCP_WB_Reload": lambda p: {"status": "ok", "message": f"reload {p['scripts']}"},
-        "EMCP_WB_Localization": lambda p: {"status": "ok", "message": f"{p['action']} ok", "tableItemCount": 1,
+        "GDC_EMCP_WB_GetState": lambda p: {"status": "ok", "mode": "edit"},
+        "GDC_EMCP_WB_Prefabs": prefabs,
+        "GDC_EMCP_WB_Resources": resources,
+        "GDC_EMCP_WB_Reload": lambda p: {"status": "ok", "message": f"reload {p['scripts']}"},
+        "GDC_EMCP_WB_Localization": lambda p: {"status": "ok", "message": f"{p['action']} ok", "tableItemCount": 1,
                                            "items": ["", {"id": "A", "values": "Target_en_us=Hello"}]},
     })
     monkeypatch.setenv("ENFUSION_WORKBENCH_PORT", str(srv.port))

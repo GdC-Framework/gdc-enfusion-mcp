@@ -1,5 +1,5 @@
 /**
- * EMCP_WB_ExecuteAction.c - Run one World Editor menu action
+ * GDC_EMCP_WB_ExecuteAction.c - Run one World Editor menu action
  *
  * DEBUG TOOL, NOT INSTALLED BY wb_handlers_install. It can trigger any menu
  * (select all, delete, save...). The safeguard is on the AI side: before each
@@ -8,27 +8,27 @@
  * printed to the Workbench console, with its outcome, so that it can be traced.
  * See README.md in this folder for when and how to use it.
  *
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_ExecuteAction"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_ExecuteAction"
  * Request: menuPath = comma-separated menu path, e.g. "Plugins,Settings,Reload WB Scripts"
  */
 
-class EMCP_WB_ExecuteActionRequest : JsonApiStruct
+class GDC_EMCP_WB_ExecuteActionRequest : JsonApiStruct
 {
 	string menuPath;
 
-	void EMCP_WB_ExecuteActionRequest()
+	void GDC_EMCP_WB_ExecuteActionRequest()
 	{
 		RegV("menuPath");
 	}
 }
 
-class EMCP_WB_ExecuteActionResponse : JsonApiStruct
+class GDC_EMCP_WB_ExecuteActionResponse : JsonApiStruct
 {
 	string status;
 	string menuPath;
 	string message;
 
-	void EMCP_WB_ExecuteActionResponse()
+	void GDC_EMCP_WB_ExecuteActionResponse()
 	{
 		RegV("status");
 		RegV("menuPath");
@@ -36,17 +36,17 @@ class EMCP_WB_ExecuteActionResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_ExecuteAction : NetApiHandler
+class GDC_EMCP_WB_ExecuteAction : NetApiHandler
 {
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_ExecuteActionRequest();
+		return new GDC_EMCP_WB_ExecuteActionRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_ExecuteActionRequest req = EMCP_WB_ExecuteActionRequest.Cast(request);
-		EMCP_WB_ExecuteActionResponse resp = new EMCP_WB_ExecuteActionResponse();
+		GDC_EMCP_WB_ExecuteActionRequest req = GDC_EMCP_WB_ExecuteActionRequest.Cast(request);
+		GDC_EMCP_WB_ExecuteActionResponse resp = new GDC_EMCP_WB_ExecuteActionResponse();
 		resp.menuPath = req.menuPath;
 		Print("[EnfusionMCP] ExecuteAction requested through the Net API: '" + req.menuPath + "'", LogLevel.WARNING);
 

@@ -1,18 +1,18 @@
 /**
- * EMCP_WB_Components.c - Component management handler
+ * GDC_EMCP_WB_Components.c - Component management handler
  *
  * Actions: add, remove, list
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Components"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_Components"
  */
 
-class EMCP_WB_ComponentsRequest : JsonApiStruct
+class GDC_EMCP_WB_ComponentsRequest : JsonApiStruct
 {
 	string entityName;
 	string action;
 	string componentClass;
 	int componentIndex;
 
-	void EMCP_WB_ComponentsRequest()
+	void GDC_EMCP_WB_ComponentsRequest()
 	{
 		RegV("entityName");
 		RegV("action");
@@ -22,7 +22,7 @@ class EMCP_WB_ComponentsRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_ComponentsResponse : JsonApiStruct
+class GDC_EMCP_WB_ComponentsResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -34,7 +34,7 @@ class EMCP_WB_ComponentsResponse : JsonApiStruct
 	ref array<string> m_aComponentClasses;
 	ref array<int> m_aComponentIndices;
 
-	void EMCP_WB_ComponentsResponse()
+	void GDC_EMCP_WB_ComponentsResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -63,7 +63,7 @@ class EMCP_WB_ComponentsResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_Components : NetApiHandler
+class GDC_EMCP_WB_Components : NetApiHandler
 {
 	//------------------------------------------------------------------------------------------------
 	static IEntitySource FindEntityByName(WorldEditorAPI api, string name)
@@ -81,14 +81,14 @@ class EMCP_WB_Components : NetApiHandler
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_ComponentsRequest();
+		return new GDC_EMCP_WB_ComponentsRequest();
 	}
 
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_ComponentsRequest req = EMCP_WB_ComponentsRequest.Cast(request);
-		EMCP_WB_ComponentsResponse resp = new EMCP_WB_ComponentsResponse();
+		GDC_EMCP_WB_ComponentsRequest req = GDC_EMCP_WB_ComponentsRequest.Cast(request);
+		GDC_EMCP_WB_ComponentsResponse resp = new GDC_EMCP_WB_ComponentsResponse();
 		resp.action = req.action;
 		resp.entityName = req.entityName;
 

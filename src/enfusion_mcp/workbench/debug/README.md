@@ -2,7 +2,7 @@
 
 Les scripts de ce dossier **ne sont pas** copiés par `wb_handlers_install`, qui ne prend que ceux de `../handlers/`. Ils servent ponctuellement à la mise au point du serveur, jamais en usage courant.
 
-## `EMCP_WB_ExecuteAction.c`
+## `GDC_EMCP_WB_ExecuteAction.c`
 
 Il déclenche une action de menu du World Editor, désignée par son chemin, par exemple `Plugins,Settings,Reload WB Scripts`. Le 07/11/2026, il a servi à trouver le chemin exact du rechargement des scripts Workbench, repris ensuite par `wb_reload(scripts="workbench")`.
 
@@ -15,13 +15,13 @@ Le Workbench, lui, n'arrête rien : il écrit seulement chaque demande et son r�
 ### Utilisation
 
 1. Installer les scripts habituels dans le mod de test : `wb_handlers_install`.
-2. Copier **à la main** `EMCP_WB_ExecuteAction.c` dans `<mod>/Scripts/WorkbenchGame/EnfusionMCP/`.
+2. Copier **à la main** `GDC_EMCP_WB_ExecuteAction.c` dans `<mod>/Scripts/WorkbenchGame/EnfusionMCP/`.
 3. Lancer le Workbench sur ce mod. S'il tournait déjà avec les scripts EnfusionMCP chargés, `wb_reload(scripts="workbench")` suffit.
 4. Avertir l'utilisateur et obtenir sa confirmation (voir plus haut), puis appeler la fonction depuis Python :
 
    ```python
    from enfusion_mcp.workbench.client import NetApi
-   NetApi().handler("EMCP_WB_ExecuteAction", {"menuPath": "Plugins,Settings,Reload WB Scripts"})
+   NetApi().handler("GDC_EMCP_WB_ExecuteAction", {"menuPath": "Plugins,Settings,Reload WB Scripts"})
    ```
 
 5. À la fin, retirer le tout avec `wb_handlers_remove`, qui supprime le dossier `EnfusionMCP` entier, ce script compris.

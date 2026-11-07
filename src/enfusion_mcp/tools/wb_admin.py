@@ -44,15 +44,15 @@ def probe(api: NetApi) -> dict:
     except WorkbenchError as e:
         out["error"] = f"GetLoadedProjects: {e}"
     try:
-        res = api.call("EMCP_WB_Ping", timeout=3)
+        res = api.call("GDC_EMCP_WB_Ping", timeout=3)
         out["net_api"] = True
         out["handlers"] = True
         out["mode"] = str(res.get("mode", ""))
     except WorkbenchApiError as e:
         if not e.missing_function:
-            out["error"] = f"EMCP_WB_Ping: {e}"
+            out["error"] = f"GDC_EMCP_WB_Ping: {e}"
     except WorkbenchError as e:
-        out["error"] = out["error"] or f"EMCP_WB_Ping: {e}"
+        out["error"] = out["error"] or f"GDC_EMCP_WB_Ping: {e}"
     return out
 
 
@@ -103,7 +103,7 @@ def handlers_install(gproj_path: str) -> str:
     lines.append(PUBLISH_WARNING)
     if local.running_processes():
         # Checked live on 07/11/2026: "Reload WB Scripts" recompiles the WorkbenchGame module, so
-        # updated handlers take effect at once. It needs EMCP_WB_Reload to be loaded already.
+        # updated handlers take effect at once. It needs GDC_EMCP_WB_Reload to be loaded already.
         lines.append("Workbench is running: if it already had the handler scripts of this project loaded, "
                      "wb_reload(scripts='workbench') loads the new ones; otherwise save your work and restart "
                      "Workbench yourself.")

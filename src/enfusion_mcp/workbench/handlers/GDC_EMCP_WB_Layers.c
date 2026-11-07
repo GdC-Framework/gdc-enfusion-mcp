@@ -1,15 +1,15 @@
 /**
- * EMCP_WB_Layers.c - Layer handler (enfusion-py version, WorldEditorAPI 1.9 sub-scene layers)
+ * GDC_EMCP_WB_Layers.c - Layer handler (enfusion-py version, WorldEditorAPI 1.9 sub-scene layers)
  *
  * Read actions : list, getActive, getEntityLayer
  * Write actions: create, createFolder, rename, delete, setActive, setParent, moveEntity
  * Layers and folders are identified by their path in the sub-scene (e.g. "default/MyLayer").
  * subScene < 0 means the current sub-scene.
  *
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Layers"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_Layers"
  */
 
-class EMCP_WB_LayersRequest : JsonApiStruct
+class GDC_EMCP_WB_LayersRequest : JsonApiStruct
 {
 	string action;
 	int subScene;
@@ -18,7 +18,7 @@ class EMCP_WB_LayersRequest : JsonApiStruct
 	string name;
 	string parentPath;
 
-	void EMCP_WB_LayersRequest()
+	void GDC_EMCP_WB_LayersRequest()
 	{
 		RegV("action");
 		RegV("subScene");
@@ -30,7 +30,7 @@ class EMCP_WB_LayersRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_LayersResponse : JsonApiStruct
+class GDC_EMCP_WB_LayersResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -45,7 +45,7 @@ class EMCP_WB_LayersResponse : JsonApiStruct
 	ref array<bool> m_aVisible;
 	ref array<int> m_aEntityCounts;
 
-	void EMCP_WB_LayersResponse()
+	void GDC_EMCP_WB_LayersResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -80,7 +80,7 @@ class EMCP_WB_LayersResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_Layers : NetApiHandler
+class GDC_EMCP_WB_Layers : NetApiHandler
 {
 	static IEntitySource FindEntityByName(WorldEditorAPI api, string entityName)
 	{
@@ -96,13 +96,13 @@ class EMCP_WB_Layers : NetApiHandler
 
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_LayersRequest();
+		return new GDC_EMCP_WB_LayersRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_LayersRequest req = EMCP_WB_LayersRequest.Cast(request);
-		EMCP_WB_LayersResponse resp = new EMCP_WB_LayersResponse();
+		GDC_EMCP_WB_LayersRequest req = GDC_EMCP_WB_LayersRequest.Cast(request);
+		GDC_EMCP_WB_LayersResponse resp = new GDC_EMCP_WB_LayersResponse();
 		resp.action = req.action;
 
 		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);

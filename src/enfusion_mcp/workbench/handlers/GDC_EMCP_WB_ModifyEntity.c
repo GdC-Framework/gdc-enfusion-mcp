@@ -1,12 +1,12 @@
 /**
- * EMCP_WB_ModifyEntity.c - Modify entity properties and transform
+ * GDC_EMCP_WB_ModifyEntity.c - Modify entity properties and transform
  *
  * Actions: move, rotate, rename, setProperty, clearProperty, getProperty, listProperties,
  *          listArrayItems, addArrayItem, removeArrayItem, setObjectClass
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_ModifyEntity"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_ModifyEntity"
  */
 
-class EMCP_WB_ModifyEntityRequest : JsonApiStruct
+class GDC_EMCP_WB_ModifyEntityRequest : JsonApiStruct
 {
 	string name;
 	string action;
@@ -15,7 +15,7 @@ class EMCP_WB_ModifyEntityRequest : JsonApiStruct
 	string propertyKey;
 	int    memberIndex;
 
-	void EMCP_WB_ModifyEntityRequest()
+	void GDC_EMCP_WB_ModifyEntityRequest()
 	{
 		RegV("name");
 		RegV("action");
@@ -26,14 +26,14 @@ class EMCP_WB_ModifyEntityRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_ModifyEntityResponse : JsonApiStruct
+class GDC_EMCP_WB_ModifyEntityResponse : JsonApiStruct
 {
 	string status;
 	string message;
 	string entityName;
 	string action;
 
-	void EMCP_WB_ModifyEntityResponse()
+	void GDC_EMCP_WB_ModifyEntityResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -42,7 +42,7 @@ class EMCP_WB_ModifyEntityResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_ModifyEntity : NetApiHandler
+class GDC_EMCP_WB_ModifyEntity : NetApiHandler
 {
 	//------------------------------------------------------------------------------------------------
 	static vector ParseVectorString(string str)
@@ -96,14 +96,14 @@ class EMCP_WB_ModifyEntity : NetApiHandler
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_ModifyEntityRequest();
+		return new GDC_EMCP_WB_ModifyEntityRequest();
 	}
 
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_ModifyEntityRequest req = EMCP_WB_ModifyEntityRequest.Cast(request);
-		EMCP_WB_ModifyEntityResponse resp = new EMCP_WB_ModifyEntityResponse();
+		GDC_EMCP_WB_ModifyEntityRequest req = GDC_EMCP_WB_ModifyEntityRequest.Cast(request);
+		GDC_EMCP_WB_ModifyEntityResponse resp = new GDC_EMCP_WB_ModifyEntityResponse();
 		resp.action = req.action;
 
 		if (req.name == "")

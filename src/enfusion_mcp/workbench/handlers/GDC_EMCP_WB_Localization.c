@@ -1,5 +1,5 @@
 /**
- * EMCP_WB_Localization.c - Localization editor handler (enfusion-py version)
+ * GDC_EMCP_WB_Localization.c - Localization editor handler (enfusion-py version)
  *
  * Actions: open, getTable, insert, delete, modify, save
  * Uses the LocalizationEditor Workbench module.
@@ -10,10 +10,10 @@
  * Items are read through the "Items" object array of the table (former version
  * walked the container children only, and getTable returned a count only).
  *
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Localization"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_Localization"
  */
 
-class EMCP_WB_LocalizationRequest : JsonApiStruct
+class GDC_EMCP_WB_LocalizationRequest : JsonApiStruct
 {
 	string action;
 	string itemId;
@@ -23,7 +23,7 @@ class EMCP_WB_LocalizationRequest : JsonApiStruct
 	int offset;
 	int limit;
 
-	void EMCP_WB_LocalizationRequest()
+	void GDC_EMCP_WB_LocalizationRequest()
 	{
 		RegV("action");
 		RegV("itemId");
@@ -36,7 +36,7 @@ class EMCP_WB_LocalizationRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_LocalizationResponse : JsonApiStruct
+class GDC_EMCP_WB_LocalizationResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -47,7 +47,7 @@ class EMCP_WB_LocalizationResponse : JsonApiStruct
 	ref array<string> m_aItemIds;
 	ref array<string> m_aItemValues;
 
-	void EMCP_WB_LocalizationResponse()
+	void GDC_EMCP_WB_LocalizationResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -75,7 +75,7 @@ class EMCP_WB_LocalizationResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_Localization : NetApiHandler
+class GDC_EMCP_WB_Localization : NetApiHandler
 {
 	//! Number of items of the table (Items object array, else container children).
 	static int ItemCount(BaseContainer table)
@@ -130,13 +130,13 @@ class EMCP_WB_Localization : NetApiHandler
 
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_LocalizationRequest();
+		return new GDC_EMCP_WB_LocalizationRequest();
 	}
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_LocalizationRequest req = EMCP_WB_LocalizationRequest.Cast(request);
-		EMCP_WB_LocalizationResponse resp = new EMCP_WB_LocalizationResponse();
+		GDC_EMCP_WB_LocalizationRequest req = GDC_EMCP_WB_LocalizationRequest.Cast(request);
+		GDC_EMCP_WB_LocalizationResponse resp = new GDC_EMCP_WB_LocalizationResponse();
 		resp.action = req.action;
 		resp.itemId = req.itemId;
 

@@ -1,9 +1,9 @@
 /**
- * EMCP_WB_CreateEntity.c - Create entity from prefab in WorldEditor
+ * GDC_EMCP_WB_CreateEntity.c - Create entity from prefab in WorldEditor
  *
  * Creates a new entity from a prefab resource path at the specified position.
  * Position and rotation are passed as "x y z" strings.
- * Called via NET API TCP protocol: APIFunc = "EMCP_WB_CreateEntity"
+ * Called via NET API TCP protocol: APIFunc = "GDC_EMCP_WB_CreateEntity"
  *
  * NOTE: WorldEditorAPI.CreateEntity() is confirmed to exist in the 84-method API
  * (used by GameModeSetupConfigEntry and SCR_PrefabEditingPlugin internally).
@@ -11,7 +11,7 @@
  *                                              IEntitySource parent, vector pos, vector angles)
  */
 
-class EMCP_WB_CreateEntityRequest : JsonApiStruct
+class GDC_EMCP_WB_CreateEntityRequest : JsonApiStruct
 {
 	string prefab;
 	string position;
@@ -19,7 +19,7 @@ class EMCP_WB_CreateEntityRequest : JsonApiStruct
 	string name;
 	int layerID;
 
-	void EMCP_WB_CreateEntityRequest()
+	void GDC_EMCP_WB_CreateEntityRequest()
 	{
 		RegV("prefab");
 		RegV("position");
@@ -30,7 +30,7 @@ class EMCP_WB_CreateEntityRequest : JsonApiStruct
 	}
 }
 
-class EMCP_WB_CreateEntityResponse : JsonApiStruct
+class GDC_EMCP_WB_CreateEntityResponse : JsonApiStruct
 {
 	string status;
 	string message;
@@ -38,7 +38,7 @@ class EMCP_WB_CreateEntityResponse : JsonApiStruct
 	string entityClass;
 	string position;
 
-	void EMCP_WB_CreateEntityResponse()
+	void GDC_EMCP_WB_CreateEntityResponse()
 	{
 		RegV("status");
 		RegV("message");
@@ -48,7 +48,7 @@ class EMCP_WB_CreateEntityResponse : JsonApiStruct
 	}
 }
 
-class EMCP_WB_CreateEntity : NetApiHandler
+class GDC_EMCP_WB_CreateEntity : NetApiHandler
 {
 	//------------------------------------------------------------------------------------------------
 	static vector ParseVectorString(string str)
@@ -71,14 +71,14 @@ class EMCP_WB_CreateEntity : NetApiHandler
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetRequest()
 	{
-		return new EMCP_WB_CreateEntityRequest();
+		return new GDC_EMCP_WB_CreateEntityRequest();
 	}
 
 	//------------------------------------------------------------------------------------------------
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_CreateEntityRequest req = EMCP_WB_CreateEntityRequest.Cast(request);
-		EMCP_WB_CreateEntityResponse resp = new EMCP_WB_CreateEntityResponse();
+		GDC_EMCP_WB_CreateEntityRequest req = GDC_EMCP_WB_CreateEntityRequest.Cast(request);
+		GDC_EMCP_WB_CreateEntityResponse resp = new GDC_EMCP_WB_CreateEntityResponse();
 
 		if (req.prefab == "")
 		{
