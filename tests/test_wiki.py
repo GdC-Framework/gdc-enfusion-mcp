@@ -78,3 +78,13 @@ def test_real_wiki():
     assert wiki.search(pages, "replication", 1)
     out = wiki.read(pages, "Diag Menu")
     assert "offset=100000" in out
+
+
+def test_search_exact_title_first():
+    pages = (
+        wiki.WikiPage("Script Editor: Autocomplete Plugin", "bistudio-wiki", "script editor plugin " * 5, None),
+        wiki.WikiPage("Script Editor Plugin", "bistudio-wiki", "how to write one", None),
+    )
+    assert [p.title for p in wiki.search(pages, "script  editor PLUGIN")][0] == "Script Editor Plugin"
+    # Without an exact title, the score decides as before.
+    assert wiki.search(pages, "script editor")[0].title == "Script Editor: Autocomplete Plugin"

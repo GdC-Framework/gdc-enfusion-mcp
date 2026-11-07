@@ -62,16 +62,19 @@ def _header(page: WikiPage) -> str:
 
 
 def search(pages: tuple[WikiPage, ...], query: str, limit: int = 5) -> list[WikiPage]:
-    """Same scoring as the TS server: per token, +10 if in the title, +1 if in the content."""
+    """Per token, +10 if in the title, +1 if in the content (the TS server's scoring).
+    A page whose title is the whole query comes first: the TS server could rank
+    "Script Editor: Autocomplete Plugin" above "Script Editor Plugin" for that query."""
     tokens = query.lower().split()
+    wanted = " ".join(tokens)
     scored = []
     for page in pages:
         title, content = page.title.lower(), page.content.lower()
         score = sum((10 if t in title else 0) + (1 if t in content else 0) for t in tokens)
         if score > 0:
-            scored.append((score, page))
-    scored.sort(key=lambda s: -s[0])  # stable: ties keep file order, like the TS server
-    return [p for _, p in scored[:limit]]
+            scored.append((" ".join(title.split()) == wanted, score, page))
+    scored.sort(key=lambda s: (not s[0], -s[1]))  # stable: ties keep file order
+    return [p for _, _, p in scored[:limit]]
 
 
 def format_search(pages: tuple[WikiPage, ...], query: str, limit: int = 5) -> str:
@@ -122,7 +125,8 @@ def register(server: MCPServer) -> None:
     ) -> str:
         """Search the offline copy of the BI Community Wiki (Arma Reforger pages) and Enfusion engine docs.
 
-        Each word scores 10 when in the title and 1 when in the text. Returns
+        Each word scores 10 when in the title and 1 when in the text; a page whose
+        title is the whole query comes first. Returns
         previews (2000 chars, 8000 when one page matches); use wiki_read with the
         exact title for the full page. Use this instead of fetching the wiki online.
         """
