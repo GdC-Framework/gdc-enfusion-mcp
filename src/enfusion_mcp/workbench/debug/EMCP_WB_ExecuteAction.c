@@ -1,12 +1,11 @@
 /**
- * EMCP_WB_ExecuteAction.c - Run one World Editor menu action, after the user confirms it in Workbench
+ * EMCP_WB_ExecuteAction.c - Run one World Editor menu action
  *
  * DEBUG TOOL, NOT INSTALLED BY wb_handlers_install. It can trigger any menu
- * (select all, delete, save...), so it never runs silently:
- *   - every request is printed to the Workbench console, with its outcome;
- *   - a modal dialog shows the menu path and runs it only on "Execute";
- *     "Cancel" (the default button) or closing the dialog refuses it.
- * The caller must wait for the user: use a Net API timeout of a few minutes.
+ * (select all, delete, save...). The safeguard is on the AI side: before each
+ * call, Claude must warn the user explicitly and wait for their confirmation
+ * (rule in the project's and the user's CLAUDE.md). Every request is also
+ * printed to the Workbench console, with its outcome, so that it can be traced.
  * See README.md in this folder for when and how to use it.
  *
  * Called via NET API TCP protocol: APIFunc = "EMCP_WB_ExecuteAction"
@@ -34,22 +33,6 @@ class EMCP_WB_ExecuteActionResponse : JsonApiStruct
 		RegV("status");
 		RegV("menuPath");
 		RegV("message");
-	}
-}
-
-// Buttons of the confirmation dialog; Workbench.ScriptDialog returns the clicked button's value.
-class EMCP_WB_ExecuteActionConfirm
-{
-	[ButtonAttribute("Execute")]
-	bool Execute()
-	{
-		return true;
-	}
-
-	[ButtonAttribute("Cancel", true)]
-	bool Cancel()
-	{
-		return false;
 	}
 }
 
@@ -104,24 +87,13 @@ class EMCP_WB_ExecuteAction : NetApiHandler
 		for (int i = 1; i < parts.Count(); i++)
 			shown += " > " + parts[i];
 
-		EMCP_WB_ExecuteActionConfirm confirm = new EMCP_WB_ExecuteActionConfirm();
-		string text = "A Net API client (EnfusionMCP debug tool) asks to run this World Editor menu:\n\n    " + shown
-			+ "\n\nRun it only if you asked for it. Cancel refuses it.";
-		if (!Workbench.ScriptDialog("EnfusionMCP - run a menu action?", text, confirm))
-		{
-			resp.status = "error";
-			resp.message = "Refused by the user in Workbench: " + shown;
-			Print("[EnfusionMCP] ExecuteAction refused by the user: " + shown, LogLevel.WARNING);
-			return resp;
-		}
-
 		bool result = worldEditor.ExecuteAction(parts);
 		resp.status = "ok";
 		if (result)
 			resp.message = "Action executed: " + shown;
 		else
 			resp.message = "ExecuteAction returned false (the action may not exist or is unavailable): " + shown;
-		Print("[EnfusionMCP] ExecuteAction confirmed by the user, " + resp.message, LogLevel.WARNING);
+		Print("[EnfusionMCP] " + resp.message, LogLevel.WARNING);
 		return resp;
 	}
 }

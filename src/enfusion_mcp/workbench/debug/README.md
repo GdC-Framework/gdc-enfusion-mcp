@@ -6,22 +6,22 @@ Les scripts de ce dossier **ne sont pas** copiés par `wb_handlers_install`, qui
 
 Il déclenche une action de menu du World Editor, désignée par son chemin, par exemple `Plugins,Settings,Reload WB Scripts`. Le 07/11/2026, il a servi à trouver le chemin exact du rechargement des scripts Workbench, repris ensuite par `wb_reload(scripts="workbench")`.
 
-Il peut déclencher **n'importe quel** menu (tout sélectionner, supprimer, enregistrer…). C'est pourquoi l'outil `wb_execute_action` n'a pas été porté, et que ce script n'est pas installé avec les autres. Il ne s'exécute jamais en silence :
+Il peut déclencher **n'importe quel** menu (tout sélectionner, supprimer, enregistrer…). C'est pourquoi l'outil `wb_execute_action` n'a pas été porté, et que ce script n'est pas installé avec les autres.
 
-- chaque demande est écrite dans la console du Workbench (`[EnfusionMCP] ExecuteAction requested…`), avec sa suite : refusée ou exécutée ;
-- une boîte de dialogue du Workbench affiche le chemin du menu. L'action n'a lieu que si l'utilisateur clique sur **Execute**. **Cancel**, qui est le bouton par défaut, ou la fermeture de la boîte la refuse, et le client reçoit une erreur.
+**La protection est côté IA.** Avant chaque appel, Claude doit écrire un avertissement explicite, qui dit qu'il s'apprête à utiliser cette fonction, quel menu exact il va déclencher, pourquoi, et ce que ce menu peut modifier. Il doit ensuite demander une confirmation, et n'appeler la fonction qu'après un « oui » explicite de l'utilisateur, pour ce menu-là seulement. Un accord ne vaut ni pour un autre menu, ni pour une série. Cette règle figure dans le `CLAUDE.md` du projet et dans le `CLAUDE.md` global de l'utilisateur.
+
+Le Workbench, lui, n'arrête rien : il écrit seulement chaque demande et son résultat dans sa console (`[EnfusionMCP] ExecuteAction requested…`, puis `[EnfusionMCP] Action executed…`), pour qu'on puisse retrouver ce qui a été déclenché.
 
 ### Utilisation
 
 1. Installer les scripts habituels dans le mod de test : `wb_handlers_install`.
 2. Copier **à la main** `EMCP_WB_ExecuteAction.c` dans `<mod>/Scripts/WorkbenchGame/EnfusionMCP/`.
 3. Lancer le Workbench sur ce mod. S'il tournait déjà avec les scripts EnfusionMCP chargés, `wb_reload(scripts="workbench")` suffit.
-4. Appeler la fonction depuis Python, avec un délai assez long pour laisser le temps de répondre à la boîte de dialogue :
+4. Avertir l'utilisateur et obtenir sa confirmation (voir plus haut), puis appeler la fonction depuis Python :
 
    ```python
    from enfusion_mcp.workbench.client import NetApi
-   NetApi().handler("EMCP_WB_ExecuteAction", {"menuPath": "Plugins,Settings,Reload WB Scripts"}, timeout=300)
+   NetApi().handler("EMCP_WB_ExecuteAction", {"menuPath": "Plugins,Settings,Reload WB Scripts"})
    ```
 
-5. Confirmer, ou refuser, dans le Workbench.
-6. À la fin, retirer le tout avec `wb_handlers_remove`, qui supprime le dossier `EnfusionMCP` entier, ce script compris.
+5. À la fin, retirer le tout avec `wb_handlers_remove`, qui supprime le dossier `EnfusionMCP` entier, ce script compris.
