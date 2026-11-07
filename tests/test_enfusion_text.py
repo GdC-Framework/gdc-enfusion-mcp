@@ -1,0 +1,87 @@
+import json
+
+import pytest
+
+from enfusion_mcp.formats import enfusion_text as et
+from enfusion_mcp.game import addons
+from enfusion_mcp.tools import mod
+from enfusion_mcp.workbench import local
+
+LAYER = r'''GenericWorldEntity world {
+ BSP 255 0 0 1
+ PlanetPreset {
+  "{7037BF6589EEFD5D}Sun_01.emat"
+  "{63C716F4064F5D43}Moon_01.emat"
+ }
+}
+GenericTerrainEntity Terrain : "{221ABC927C672E4E}Prefabs/World/GenericTerrain_Default.et" {
+ Layers 0x80 0
+}
+TimeAndWeatherManagerEntity TimeAndWeatherManager : "{A3BAF78F6F03315B}TimeAndWeatherManager.et" {
+ "Internal variant transition" 0
+ components {
+  RplComponent "{523075B49AB5FFA5}" {
+   Streamable Disabled
+  }
+ }
+}
+$grp GenericEntity : "{44AF0871DDDD5119}BarrelMetal_01.et" {
+ {
+  coords 10 0 10
+ }
+ {
+  coords 12 0.5 11
+  angles 0 90 0
+ }
+}
+'''
+
+
+def test_layer_structure():
+    root = et.parse(LAYER)
+    world, terrain, weather, grp = root.children
+    assert world.type == "GenericWorldEntity" and world.header == ["GenericWorldEntity", "world"]
+    assert world.properties[0] == ("BSP", ["255", "0", "0", "1"])
+    assert world.child("PlanetPreset").values == ["{7037BF6589EEFD5D}Sun_01.emat", "{63C716F4064F5D43}Moon_01.emat"]
+    assert terrain.parent.startswith("{221ABC927C672E4E}") and terrain.properties == [("Layers", ["0x80", "0"])]
+    assert weather.get("Internal variant transition") == "0"
+    rpl = weather.child("components").child("RplComponent")
+    assert rpl.header == ["RplComponent", "{523075B49AB5FFA5}"] and rpl.quoted == [False, True]
+    assert grp.is_group and grp.type == "GenericEntity" and len(grp.children) == 2
+    assert grp.children[1].properties == [("coords", ["12", "0.5", "11"]), ("angles", ["0", "90", "0"])]
+
+
+def test_strings_escape_only_quotes_and_line_continuation():
+    root = et.parse('A {\n K "a\\"b"\n B ",^\\*[\\\\-]\\"<>"\n T "first"\\\n "second"\n}')
+    a = root.children[0]
+    assert a.get("K") == 'a"b'
+    assert a.get("B") == ',^\\*[\\\\-]"<>'
+    assert a.properties[2] == ("T", ["first", "second"])
+
+
+def test_errors_and_tolerant_mode():
+    with pytest.raises(et.EnfusionSyntaxError, match="missing"):
+        et.parse("Mat {\n Color 1 1 1 1\n")
+    assert et.parse("Mat {\n Color 1 1 1 1\n", strict=False).children[0].get("Color") == "1"
+    with pytest.raises(et.EnfusionSyntaxError, match="unexpected"):
+        et.parse("A {\n}\n}")
+    with pytest.raises(et.EnfusionSyntaxError, match="unterminated"):
+        et.parse('A {\n K "open\n}')
+
+
+def test_workshop_info_resolves_dependencies(tmp_path, monkeypatch):
+    proj = tmp_path / "MyMod"
+    proj.mkdir()
+    (proj / "addon.gproj").write_text('GameProject {\n ID "MyMod"\n GUID "1111111111111111"\n TITLE "My Mod"\n'
+                                      ' Dependencies {\n  "58D0FB3206B6F859" "2222222222222222" "3333333333333333"\n }\n}\n')
+    dl = tmp_path / "profile" / "Other_2222222222222222"
+    dl.mkdir(parents=True)
+    (dl / "dev.gproj").write_text('GameProject {\n ID "Other"\n GUID "2222222222222222"\n}\n')
+    (dl / "ServerData.json").write_text(json.dumps({"name": "Other Mod", "revision": {"version": "1.2.3"}}),
+                                        encoding="utf-8-sig")
+    monkeypatch.setattr(local, "recent_projects", lambda: [proj / "addon.gproj"])
+    monkeypatch.setattr(addons, "PROFILES", [tmp_path / "profile"])
+    out = mod.info("MyMod")
+    assert "GUID (Workshop mod id): 1111111111111111" in out
+    assert "2222222222222222  Other Mod 1.2.3 (downloaded)" in out
+    assert "3333333333333333  unknown on this machine" in out
