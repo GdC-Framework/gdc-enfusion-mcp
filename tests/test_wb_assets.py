@@ -1,0 +1,82 @@
+import pytest
+from mcp.server.mcpserver.exceptions import ToolError
+
+from fake_workbench import FakeWorkbench
+from enfusion_mcp.tools import wb_assets
+from enfusion_mcp.workbench import local
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    proj = tmp_path / "Sand Box"
+    (proj / "Prefabs").mkdir(parents=True)
+    (proj / "addon.gproj").write_text('GameProject {\n ID "SandBox"\n}\n')
+    (proj / "Prefabs" / "Old.et").write_text("old prefab")
+    (proj / "Language").mkdir()
+    (proj / "Language" / "T.st").write_text("old table")
+    monkeypatch.setattr(local, "recent_projects", lambda: [proj / "addon.gproj"])
+    monkeypatch.setenv("ENFUSION_BACKUP_DIR", str(tmp_path / "backups"))
+    return proj
+
+
+@pytest.fixture
+def fake(monkeypatch, project):
+    def prefabs(p):
+        if p["action"] == "getAncestor":
+            return {"status": "ok", "ancestorPath": "{1111111111111111}Prefabs/Old.et"}
+        return {"status": "ok", "message": f"{p['action']} done"}
+
+    def resources(p):
+        meta = p["path"] + ".meta"
+        open(meta, "w").write('MetaFileClass {\n Name "{EEB700FB0D99E068}Language/T.st"\n}')
+        return {"status": "ok", "message": "Resource registered: " + p["path"]}
+
+    srv = FakeWorkbench({
+        "GetLoadedProjects": lambda p: {"Loaded Projects": ["ArmaReforger", "SandBox"]},
+        "EMCP_WB_GetState": lambda p: {"status": "ok", "mode": "edit"},
+        "EMCP_WB_Prefabs": prefabs,
+        "EMCP_WB_Resources": resources,
+        "EMCP_WB_Localization": lambda p: {"status": "ok", "message": f"{p['action']} ok", "tableItemCount": 1,
+                                           "items": ["", {"id": "A", "values": "Target_en_us=Hello"}]},
+    })
+    monkeypatch.setenv("ENFUSION_WORKBENCH_PORT", str(srv.port))
+    yield srv
+    srv.close()
+
+
+def test_resolve(fake, project):
+    assert wb_assets.resolve("$SandBox:Prefabs/Old.et", True) == ("SandBox", (project / "Prefabs" / "Old.et").resolve())
+    assert wb_assets.resolve("{1111111111111111}Prefabs/Old.et", True)[0] == "SandBox"
+    assert wb_assets.resolve("Prefabs/New.et", False)[1] == (project / "Prefabs" / "New.et").resolve()
+    for bad in ("$ArmaReforger:Prefabs/X.et", "Prefabs/Missing.et", "$SandBox:../../outside.et"):
+        with pytest.raises(ToolError):
+            wb_assets.resolve(bad, True)
+
+
+def test_prefab_create_sends_absolute_path_and_backs_up(fake, project, tmp_path):
+    out = wb_assets.prefab_create("E", "Prefabs/Old.et")
+    req = fake.requests[-1][2]
+    assert req["action"] == "createTemplate" and req["templatePath"] == str((project / "Prefabs" / "Old.et").resolve())
+    assert "Previous files saved" in out
+    assert list((tmp_path / "backups").rglob("Old.et"))[0].read_text() == "old prefab"
+
+
+def test_prefab_save_backs_up_the_ancestor(fake, tmp_path):
+    out = wb_assets.prefab_save("E")
+    assert "Old.et" in out and fake.requests[-1][2]["action"] == "save"
+    assert list((tmp_path / "backups").rglob("Old.et"))
+
+
+def test_resource_register_reports_guid(fake, project):
+    out = wb_assets.resource_register("Language/T.st")
+    assert "{EEB700FB0D99E068}Language/T.st" in out
+    assert fake.requests[-1][2]["path"] == str((project / "Language" / "T.st").resolve())
+
+
+def test_localization(fake, tmp_path):
+    assert "A: Target_en_us=Hello" in wb_assets.localization_get()
+    out = wb_assets.localization_save("Language/T.st")
+    assert [r[2]["action"] for r in fake.requests[-2:]] == ["open", "save"]
+    assert list((tmp_path / "backups").rglob("T.st"))[0].read_text() == "old table" and "Previous version" in out
+    with pytest.raises(ToolError, match="modify needs prop"):
+        wb_assets.localization_set("modify", "A")

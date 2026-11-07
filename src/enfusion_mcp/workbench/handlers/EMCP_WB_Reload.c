@@ -1,7 +1,14 @@
 /**
- * EMCP_WB_Reload.c - Script and plugin reload handler
+ * EMCP_WB_Reload.c - Script and plugin reload handler (enfusion-py version)
  *
- * Triggers script compilation via ScriptEditor module.
+ * target = "scripts": Script Editor > Build > Compile and Reload Scripts (Shift+F7)
+ * target = "plugins": World Editor > Plugins > Settings > Reload Scripts (Ctrl+Shift+R),
+ *                     which reloads the Workbench scripts (plugins, tools, these handlers)
+ * target = "both"   : both, scripts first
+ * Menu paths come from the BI wiki ("Script Editor", "World Editor Plugin" pages).
+ * The former version tried guessed menu paths ("Script > Compile", "Build > Compile All"...)
+ * that do not exist, and answered "compilation triggered" even when nothing ran.
+ *
  * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Reload"
  */
 
@@ -19,11 +26,15 @@ class EMCP_WB_ReloadResponse : JsonApiStruct
 {
 	string status;
 	string message;
+	bool scripts;
+	bool plugins;
 
 	void EMCP_WB_ReloadResponse()
 	{
 		RegV("status");
 		RegV("message");
+		RegV("scripts");
+		RegV("plugins");
 	}
 }
 
@@ -42,89 +53,52 @@ class EMCP_WB_Reload : NetApiHandler
 		string target = req.target;
 		if (target == "")
 			target = "scripts";
+		if (target != "scripts" && target != "plugins" && target != "both")
+		{
+			resp.status = "error";
+			resp.message = "Unknown target: " + target + ". Valid: scripts, plugins, both";
+			return resp;
+		}
 
-		array<string> results = {};
+		string failed = "";
 
 		if (target == "scripts" || target == "both")
 		{
 			ScriptEditor scriptEditor = Workbench.GetModule(ScriptEditor);
 			if (scriptEditor)
 			{
-				// Try known menu paths for script compilation in ScriptEditor
-				array<string> menuPath = {};
-				bool compiled = false;
-
-				// Try "Script, Compile" first
-				menuPath.Insert("Script");
-				menuPath.Insert("Compile");
-				compiled = scriptEditor.ExecuteAction(menuPath);
-
-				if (!compiled)
-				{
-					// Try "Build, Compile All"
-					menuPath.Clear();
-					menuPath.Insert("Build");
-					menuPath.Insert("Compile All");
-					compiled = scriptEditor.ExecuteAction(menuPath);
-				}
-
-				if (!compiled)
-				{
-					// Try "Script, Compile All"
-					menuPath.Clear();
-					menuPath.Insert("Script");
-					menuPath.Insert("Compile All");
-					compiled = scriptEditor.ExecuteAction(menuPath);
-				}
-
-				if (!compiled)
-				{
-					// Try via WorldEditor as fallback
-					WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
-					if (worldEditor)
-					{
-						menuPath.Clear();
-						menuPath.Insert("Plugins");
-						menuPath.Insert("Reload Scripts");
-						compiled = worldEditor.ExecuteAction(menuPath);
-					}
-				}
-
-				results.Insert("Scripts: compilation triggered (ExecuteAction=" + compiled.ToString() + ")");
+				array<string> scriptMenu = {};
+				scriptMenu.Insert("Build");
+				scriptMenu.Insert("Compile and Reload Scripts");
+				resp.scripts = scriptEditor.ExecuteAction(scriptMenu);
 			}
-			else
-			{
-				results.Insert("Scripts: ScriptEditor module not available");
-			}
+			if (!resp.scripts)
+				failed += "Script Editor 'Build > Compile and Reload Scripts' did not run. ";
 		}
 
 		if (target == "plugins" || target == "both")
 		{
-			ResourceManager resMgr = Workbench.GetModule(ResourceManager);
-			if (resMgr)
+			WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
+			if (worldEditor)
 			{
-				array<string> menuPath = {};
-				menuPath.Insert("Plugins");
-				menuPath.Insert("Reload");
-				bool result = resMgr.ExecuteAction(menuPath);
-				results.Insert("Plugins: reload triggered (ExecuteAction=" + result.ToString() + ")");
+				array<string> pluginMenu = {};
+				pluginMenu.Insert("Plugins");
+				pluginMenu.Insert("Settings");
+				pluginMenu.Insert("Reload Scripts");
+				resp.plugins = worldEditor.ExecuteAction(pluginMenu);
 			}
-			else
-			{
-				results.Insert("Plugins: ResourceManager module not available");
-			}
+			if (!resp.plugins)
+				failed += "World Editor 'Plugins > Settings > Reload Scripts' did not run. ";
 		}
 
-		resp.status = "ok";
-		string msg = "";
-		for (int i = 0; i < results.Count(); i++)
+		if (failed != "")
 		{
-			if (i > 0)
-				msg = msg + " | ";
-			msg = msg + results[i];
+			resp.status = "error";
+			resp.message = failed;
+			return resp;
 		}
-		resp.message = msg;
-
+		resp.status = "ok";
+		resp.message = "Reload started (" + target + ")";
 		return resp;
 	}
 }
