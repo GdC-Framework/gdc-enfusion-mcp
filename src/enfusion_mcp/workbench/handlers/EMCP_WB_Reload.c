@@ -1,24 +1,20 @@
 /**
- * EMCP_WB_Reload.c - Script and plugin reload handler (enfusion-py version)
+ * EMCP_WB_Reload.c - Game scripts reload handler (enfusion-py version)
  *
- * target = "scripts": Script Editor > Build > Compile and Reload Scripts (Shift+F7)
- * target = "plugins": World Editor > Plugins > Settings > Reload Scripts (Ctrl+Shift+R),
- *                     which reloads the Workbench scripts (plugins, tools, these handlers)
- * target = "both"   : both, scripts first
- * Menu paths come from the BI wiki ("Script Editor", "World Editor Plugin" pages).
+ * Runs World Editor > Game > Reload Game Scripts (the action named "Reload Game Scripts"
+ * in Workbench's shortcut settings). The menu path was checked live on Workbench 1.9
+ * through WorldEditor.ExecuteAction on 07/11/2026.
  * The former version tried guessed menu paths ("Script > Compile", "Build > Compile All"...)
  * that do not exist, and answered "compilation triggered" even when nothing ran.
+ * Reloading the Workbench scripts (plugins) is not offered: its menu path is unknown.
  *
  * Called via NET API TCP protocol: APIFunc = "EMCP_WB_Reload"
  */
 
 class EMCP_WB_ReloadRequest : JsonApiStruct
 {
-	string target;
-
 	void EMCP_WB_ReloadRequest()
 	{
-		RegV("target");
 	}
 }
 
@@ -26,15 +22,11 @@ class EMCP_WB_ReloadResponse : JsonApiStruct
 {
 	string status;
 	string message;
-	bool scripts;
-	bool plugins;
 
 	void EMCP_WB_ReloadResponse()
 	{
 		RegV("status");
 		RegV("message");
-		RegV("scripts");
-		RegV("plugins");
 	}
 }
 
@@ -47,58 +39,28 @@ class EMCP_WB_Reload : NetApiHandler
 
 	override JsonApiStruct GetResponse(JsonApiStruct request)
 	{
-		EMCP_WB_ReloadRequest req = EMCP_WB_ReloadRequest.Cast(request);
 		EMCP_WB_ReloadResponse resp = new EMCP_WB_ReloadResponse();
 
-		string target = req.target;
-		if (target == "")
-			target = "scripts";
-		if (target != "scripts" && target != "plugins" && target != "both")
+		WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
+		if (!worldEditor)
 		{
 			resp.status = "error";
-			resp.message = "Unknown target: " + target + ". Valid: scripts, plugins, both";
+			resp.message = "WorldEditor module not available";
 			return resp;
 		}
 
-		string failed = "";
-
-		if (target == "scripts" || target == "both")
-		{
-			ScriptEditor scriptEditor = Workbench.GetModule(ScriptEditor);
-			if (scriptEditor)
-			{
-				array<string> scriptMenu = {};
-				scriptMenu.Insert("Build");
-				scriptMenu.Insert("Compile and Reload Scripts");
-				resp.scripts = scriptEditor.ExecuteAction(scriptMenu);
-			}
-			if (!resp.scripts)
-				failed += "Script Editor 'Build > Compile and Reload Scripts' did not run. ";
-		}
-
-		if (target == "plugins" || target == "both")
-		{
-			WorldEditor worldEditor = Workbench.GetModule(WorldEditor);
-			if (worldEditor)
-			{
-				array<string> pluginMenu = {};
-				pluginMenu.Insert("Plugins");
-				pluginMenu.Insert("Settings");
-				pluginMenu.Insert("Reload Scripts");
-				resp.plugins = worldEditor.ExecuteAction(pluginMenu);
-			}
-			if (!resp.plugins)
-				failed += "World Editor 'Plugins > Settings > Reload Scripts' did not run. ";
-		}
-
-		if (failed != "")
+		array<string> menuPath = {};
+		menuPath.Insert("Game");
+		menuPath.Insert("Reload Game Scripts");
+		if (!worldEditor.ExecuteAction(menuPath))
 		{
 			resp.status = "error";
-			resp.message = failed;
+			resp.message = "World Editor 'Game > Reload Game Scripts' did not run";
 			return resp;
 		}
+
 		resp.status = "ok";
-		resp.message = "Reload started (" + target + ")";
+		resp.message = "Game scripts reload started";
 		return resp;
 	}
 }
