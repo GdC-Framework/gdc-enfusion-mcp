@@ -113,3 +113,24 @@ def test_server_config(tmp_path, monkeypatch):
         mod.write_server_config("MyMod", str(proj / "server.json"), "x", "{ECC61978EDCC2B5A}Missions/23_Campaign.conf")
     with pytest.raises(Exception, match="mission header reference"):
         mod.write_server_config("MyMod", str(out), "x", "Missions/23_Campaign.conf")
+
+
+def test_mod_build_command_and_guards(tmp_path, monkeypatch):
+    from pathlib import Path
+    proj = tmp_path / "mods" / "MyMod"
+    proj.mkdir(parents=True)
+    (proj / "addon.gproj").write_text('GameProject {\n ID "MyMod"\n GUID "1111111111111111"\n}\n')
+    monkeypatch.setattr(local, "recent_projects", lambda: [proj / "addon.gproj"])
+    cmd = mod.build_command(Path("wb.exe"), proj / "addon.gproj", "MyMod", "PC", tmp_path / "out", "Prefabs")
+    assert cmd[1:] == ["-gproj", str(proj / "addon.gproj"), "-wbModule=ResourceManager", "-builddata", "PC",
+                       str(tmp_path / "out"), "MyMod", "-loadBuiltData", "-exitAfterInit", "-filterPath", "Prefabs"]
+    with pytest.raises(Exception, match="mod folder"):
+        mod.build("MyMod", str(proj / "out"))
+    full = tmp_path / "full"
+    full.mkdir()
+    (full / "x").write_text("x")
+    with pytest.raises(Exception, match="not empty"):
+        mod.build("MyMod", str(full))
+    monkeypatch.setattr(local, "running_processes", lambda: [("ArmaReforgerWorkbenchSteamDiag.exe", 5)])
+    with pytest.raises(Exception, match="close Workbench first"):
+        mod.build("MyMod", str(tmp_path / "new"))

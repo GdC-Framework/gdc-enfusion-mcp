@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -149,6 +149,85 @@ def write_server_config(project: str, output: str, name: str, scenario: str, max
     return "\n".join(lines)
 
 
+PLATFORMS = ("PC", "PC_WB", "HEADLESS", "XBOX_ONE", "PS4")
+
+
+def build_command(exe: Path, gproj: Path, addon_id: str, platform: str, output: Path, filter_path: str | None) -> list[str]:
+    """Command line of a data build (BI docs, "Command line interface (CLI)", module ResourceManager):
+    -builddata <Platform> <TargetFolder> [AddonName]; -loadBuiltData loads each built resource and logs its
+    errors; -exitAfterInit makes Workbench exit once the command is done."""
+    cmd = [str(exe), "-gproj", str(gproj), "-wbModule=ResourceManager",
+           "-builddata", platform, str(output), addon_id, "-loadBuiltData", "-exitAfterInit"]
+    if filter_path:
+        cmd += ["-filterPath", filter_path]
+    return cmd
+
+
+def _new_log_dir(before: set[Path]) -> Path | None:
+    logs = local.profile_dir().parent / "logs"
+    new = [d for d in logs.glob("logs_*") if d.is_dir() and d not in before]
+    return max(new, key=lambda d: d.stat().st_mtime) if new else None
+
+
+def build(project: str, output: str, platform: str = "PC", filter_path: str | None = None,
+          timeout_minutes: int = 20) -> str:
+    import subprocess
+    import time
+
+    root = project_dir(project).resolve()
+    gproj = gproj_of(root)
+    gp = read_gproj(gproj)
+    if gp is None or not gp.id:
+        raise ToolError("The mod's .gproj has no ID.")
+    out = Path(output).resolve()
+    for d in [root] + [p.resolve() for p in local.project_dirs().values()]:
+        if out == d or d in out.parents:
+            raise ToolError(f"Refusing to build into a mod folder ({d}): the output would be packed with the mod.")
+    if out.exists() and any(out.iterdir()):
+        raise ToolError(f"{out} is not empty: give an empty or new folder (the build overwrites its content).")
+    running = local.running_processes()
+    if running:
+        raise ToolError("Workbench is running (" + ", ".join(f"pid {p}" for _, p in running) + "). A build starts a "
+                        "second Workbench on the same resource database: close Workbench first.")
+    exe = local.find_exe()
+    if exe is None:
+        raise ToolError(f"{local.EXE_NAME} not found under {local.tools_path()} (set ENFUSION_WORKBENCH_PATH).")
+    out.mkdir(parents=True, exist_ok=True)
+    logs = local.profile_dir().parent / "logs"
+    before = set(logs.glob("logs_*")) if logs.is_dir() else set()
+    cmd = build_command(exe, gproj, gp.id, platform, out, filter_path)
+    start = time.monotonic()
+    proc = subprocess.Popen(cmd, cwd=str(config.game_path()), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        code = proc.wait(timeout=timeout_minutes * 60)
+        timed_out = False
+    except subprocess.TimeoutExpired:
+        proc.kill()  # the headless instance this tool started, never a Workbench of the user
+        code, timed_out = None, True
+    elapsed = time.monotonic() - start
+    log_dir = _new_log_dir(before)
+    errors, warnings = [], []
+    if log_dir and (log_dir / "console.log").is_file():
+        for line in (log_dir / "console.log").read_text(encoding="utf-8", errors="replace").splitlines():
+            if "(E)" in line:
+                errors.append(line.strip())
+            elif "(W)" in line and gp.id.lower() in line.lower():
+                warnings.append(line.strip())
+    files = sum(1 for f in out.rglob("*") if f.is_file())
+    status = ("TIMEOUT: the build instance was stopped" if timed_out
+              else "SUCCESS" if code == 0 and not errors else f"FAILED (exit code {code}, {len(errors)} errors in the log)")
+    lines = [f"Build of {gp.id} ({platform}): {status} in {elapsed:.0f} s",
+             f"Output: {out} ({files} files)", "Command: " + " ".join(f'"{c}"' if " " in c else c for c in cmd),
+             f"Log: {log_dir or 'no new Workbench log found'}"]
+    if errors:
+        lines += ["", f"Errors ({len(errors)}):"] + [f"  {e}" for e in errors[:60]]
+        if len(errors) > 60:
+            lines.append(f"  ... and {len(errors) - 60} more (see the log)")
+    if warnings:
+        lines += ["", f"Warnings about {gp.id} ({len(warnings)}):"] + [f"  {w}" for w in warnings[:30]]
+    return "\n".join(lines)
+
+
 def register(server: MCPServer) -> None:
     @server.tool(annotations=READ_ONLY)
     def workshop_info(project: Project) -> str:
@@ -173,3 +252,16 @@ def register(server: MCPServer) -> None:
         versions) and one scenario, for a local test. Keys follow the BI wiki "Server Config" page. Refuses to
         write inside a mod folder (it would be published); an existing file is backed up first."""
         return write_server_config(project, output, name, scenario, max_players, port, a2s_port, password, visible)
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False))
+    def mod_build(
+        project: Project,
+        output: Annotated[str, Field(description="Empty or new folder for the built data, outside any mod folder.")],
+        platform: Annotated[Literal[PLATFORMS], Field(description="Target platform.")] = "PC",  # type: ignore[valid-type]
+        filter_path: Annotated[str | None, Field(description="Build only this folder or file of the mod.")] = None,
+        timeout_minutes: Annotated[int, Field(ge=1, le=240)] = 20,
+    ) -> str:
+        """Build a mod's data with a headless Workbench (ResourceManager -builddata, -loadBuiltData) and report
+        the errors of its log. Refuses if Workbench is already running (close it first). Stops only the
+        instance it started, and only after timeout_minutes."""
+        return build(project, output, platform, filter_path, timeout_minutes)
