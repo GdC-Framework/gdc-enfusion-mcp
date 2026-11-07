@@ -30,7 +30,7 @@ from pydantic import Field
 from enfusion_mcp import config
 from enfusion_mcp.formats import enfusion_text, pak, rdb
 from enfusion_mcp.game import data
-from enfusion_mcp.game.addons import Addon, known_addons, read_gproj
+from enfusion_mcp.game.addons import dependency_closure, known_addons, read_gproj
 from enfusion_mcp.tools import api
 from enfusion_mcp.tools.project import Project, _metas, project_dir, walk_files
 
@@ -64,23 +64,6 @@ def _rel(p: Path, root: Path) -> str:
 
 def _files(root: Path):
     return walk_files(root)
-
-
-def dependency_closure(gproj_addon: Addon, addons: dict[str, Addon]) -> tuple[list[Addon], list[str]]:
-    """Dependencies (transitive) known on this machine, and the unknown GUIDs."""
-    seen, known, unknown, todo = set(), [], [], list(gproj_addon.dependencies)
-    while todo:
-        g = todo.pop(0)
-        if not g or g in seen:  # an empty value is reported by the gproj check
-            continue
-        seen.add(g)
-        a = addons.get(g)
-        if a is None:
-            unknown.append(g)
-            continue
-        known.append(a)
-        todo.extend(a.dependencies)
-    return known, unknown
 
 
 def module_folders(gprojs: list[Path]) -> set[str]:

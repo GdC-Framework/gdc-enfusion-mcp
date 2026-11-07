@@ -85,3 +85,31 @@ def test_workshop_info_resolves_dependencies(tmp_path, monkeypatch):
     assert "GUID (Workshop mod id): 1111111111111111" in out
     assert "2222222222222222  Other Mod 1.2.3 (downloaded)" in out
     assert "3333333333333333  unknown on this machine" in out
+
+
+def test_server_config(tmp_path, monkeypatch):
+    proj = tmp_path / "mods" / "MyMod"
+    proj.mkdir(parents=True)
+    (proj / "addon.gproj").write_text('GameProject {\n ID "MyMod"\n GUID "1111111111111111"\n TITLE "My Mod"\n'
+                                      ' Dependencies {\n  "58D0FB3206B6F859" "2222222222222222"\n }\n}\n')
+    dl = tmp_path / "profile" / "Other_2222222222222222"
+    dl.mkdir(parents=True)
+    (dl / "dev.gproj").write_text('GameProject {\n ID "Other"\n GUID "2222222222222222"\n}\n')
+    (dl / "ServerData.json").write_text(json.dumps({"name": "Other Mod", "revision": {"version": "1.2.3"}}),
+                                        encoding="utf-8-sig")
+    monkeypatch.setattr(local, "recent_projects", lambda: [proj / "addon.gproj"])
+    monkeypatch.setattr(addons, "PROFILES", [tmp_path / "profile"])
+    monkeypatch.setenv("ENFUSION_BACKUP_DIR", str(tmp_path / "backups"))
+    out = tmp_path / "servers" / "test.json"
+    text = mod.write_server_config("MyMod", str(out), "Test", "{ECC61978EDCC2B5A}Missions/23_Campaign.conf")
+    cfg = json.loads(out.read_text(encoding="utf-8"))
+    assert {"bindAddress", "bindPort", "publicAddress", "publicPort", "a2s", "game"} == set(cfg)
+    assert "gameHostBindPort" not in out.read_text(encoding="utf-8")
+    assert [(m["modId"], m["version"]) for m in cfg["game"]["mods"]] == [("1111111111111111", ""), ("2222222222222222", "1.2.3")]
+    assert f'-addonsDir "{proj.parent}"' in text
+    mod.write_server_config("MyMod", str(out), "Test 2", "{ECC61978EDCC2B5A}Missions/23_Campaign.conf")
+    assert list((tmp_path / "backups").rglob("test.json"))
+    with pytest.raises(Exception, match="inside the mod folder"):
+        mod.write_server_config("MyMod", str(proj / "server.json"), "x", "{ECC61978EDCC2B5A}Missions/23_Campaign.conf")
+    with pytest.raises(Exception, match="mission header reference"):
+        mod.write_server_config("MyMod", str(out), "x", "Missions/23_Campaign.conf")

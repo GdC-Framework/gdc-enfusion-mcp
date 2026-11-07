@@ -78,3 +78,20 @@ def known_addons() -> dict[str, Addon]:
                     pass
             add(a, "downloaded", version)
     return out
+
+
+def dependency_closure(gproj_addon: Addon, addons: dict[str, Addon]) -> tuple[list[Addon], list[str]]:
+    """Dependencies (transitive) known on this machine, and the unknown GUIDs."""
+    seen, known, unknown, todo = set(), [], [], list(gproj_addon.dependencies)
+    while todo:
+        g = todo.pop(0)
+        if not g or g in seen:  # an empty value is reported by the gproj check
+            continue
+        seen.add(g)
+        a = addons.get(g)
+        if a is None:
+            unknown.append(g)
+            continue
+        known.append(a)
+        todo.extend(a.dependencies)
+    return known, unknown
