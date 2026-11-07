@@ -1,16 +1,20 @@
-"""Parser for Enfusion resource databases (resourceDatabase.rdb, version 7).
+"""Parser for Enfusion resource databases (resourceDatabase.rdb, versions 6 and 7).
 
 Layout (see PLAN.md, "Format resourceDatabase.rdb"):
 
     "FORM"  u32BE size  "RDBC"
-    u32LE version (7), u32LE total file size, u32LE unknown (0)
+    u32LE version (6 or 7), u32LE total file size, u32LE unknown (0)
     u32LE string count, then each: u32LE length, NUL-terminated text
     u32LE entry count, then each entry:
       u32LE length, NUL-terminated full path ("" for the root)
       u8    flags (0x01 directory, 0x04 file, 0x02 extra block)
       u8[5] unknown
       u32LE GUID low, u32LE GUID high
-      u8[8] extra, only when flags & 0x02
+      u8[8] version 6 only: always present (starts with a timestamp)
+      u8[8] extra, only when flags & 0x02 (version 6: only when flags & 0x06 == 0x06)
+
+Version 6 (older mods) also flags directories 0x05 and files 0x06: only 0x01
+tells a directory from a file in both versions.
 
 GUID = hex(high) + hex(low), uppercase, 16 chars; 0 means "no GUID".
 """
@@ -47,8 +51,9 @@ def parse(buf: bytes) -> ResourceDatabase:
     if len(buf) < 24 or buf[:4] != b"FORM" or buf[8:12] != b"RDBC":
         raise RdbFormatError("missing FORM/RDBC header")
     (version,) = struct.unpack_from("<I", buf, 12)
-    if version != 7:
-        raise RdbFormatError(f"unsupported version {version} (expected 7)")
+    if version not in (6, 7):
+        raise RdbFormatError(f"unsupported version {version} (expected 6 or 7)")
+    per_entry = 14 + (8 if version == 6 else 0)
 
     pos = 24
 
@@ -77,11 +82,13 @@ def parse(buf: bytes) -> ResourceDatabase:
     entries: list[RdbEntry] = []
     for _ in range(u32()):
         path = string()
-        need(14)
+        need(per_entry)
         flags = buf[pos]
         low, high = struct.unpack_from("<II", buf, pos + 6)
-        pos += 14
-        if flags & FLAG_EXTRA_BLOCK:
+        pos += per_entry
+        # Version 6: the extra block needs both 0x02 and 0x04 (checked on 78 mods).
+        extra = flags & FLAG_EXTRA_BLOCK and (version == 7 or flags & FLAG_FILE)
+        if extra:
             need(8)
             pos += 8
         guid = None if low == 0 and high == 0 else f"{high:08X}{low:08X}"

@@ -43,8 +43,8 @@ def build_pak(files: dict[str, bytes], compress: set[str] = frozenset()) -> byte
     return b"FORM" + struct.pack(">I", len(body) + 4) + b"PAC1" + body
 
 
-def build_rdb(entries: list[tuple[str, int, str | None]], strings: list[str] = ()) -> bytes:
-    """Version 7 resource database; entries are (path, flags, GUID or None)."""
+def build_rdb(entries: list[tuple[str, int, str | None]], strings: list[str] = (), version: int = 7) -> bytes:
+    """Version 7 (or 6) resource database; entries are (path, flags, GUID or None)."""
 
     def s(text: str) -> bytes:
         raw = text.encode() + b"\x00"
@@ -55,10 +55,12 @@ def build_rdb(entries: list[tuple[str, int, str | None]], strings: list[str] = (
     for path, flags, guid in entries:
         g = int(guid, 16) if guid else 0
         body += s(path) + bytes([flags]) + b"\x00" * 5 + struct.pack("<II", g & 0xFFFFFFFF, g >> 32)
-        if flags & 0x02:
+        if version == 6:
+            body += b"\xc2\x40\xd1\x62" + b"\x00" * 4  # always present in version 6
+        if flags & 0x02 and (version == 7 or flags & 0x04):
             body += b"\x00" * 8
     total = 24 + len(body)
-    head = b"FORM" + struct.pack(">I", total - 8) + b"RDBC" + struct.pack("<III", 7, total, 0)
+    head = b"FORM" + struct.pack(">I", total - 8) + b"RDBC" + struct.pack("<III", version, total, 0)
     return head + body
 
 

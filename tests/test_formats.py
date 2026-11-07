@@ -35,9 +35,18 @@ def test_rdb_parse():
         ("", None), ("Prefabs", None), ("Prefabs/A.et", "A3BAF78F6F03315B"), ("Prefabs/B.et", "00000001FFFFFFFF")]
 
 
+def test_rdb_version_6():
+    # Older mods: 8 more bytes per entry; directories 0x05, files 0x06 (extra block) or 0x02/0x04 (none).
+    entries = [("", 0x05, None), ("Prefabs", 0x05, "C502C0D612FB13CE"), ("Prefabs/A.et", 0x06, "84C5CC249E4C6A0F"),
+               ("Assets/B.xob", 0x02, "ACF59E4AC0CB4142"), ("W_Layers/default.layer", 0x04, None)]
+    db = rdb.parse(build_rdb(entries, version=6))
+    assert db.version == 6
+    assert [(e.path, e.flags, e.guid) for e in db.entries] == entries
+
+
 def test_rdb_rejects_trailing_bytes_and_bad_version():
     buf = build_rdb([("A.et", 0x04, "0000000000000001")])
     with pytest.raises(rdb.RdbFormatError):
         rdb.parse(buf + b"\x00")
     with pytest.raises(rdb.RdbFormatError):
-        rdb.parse(buf[:12] + b"\x06" + buf[13:])
+        rdb.parse(buf[:12] + b"\x05" + buf[13:])
