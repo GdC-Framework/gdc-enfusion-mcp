@@ -19,6 +19,7 @@ interpret types.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 
@@ -75,53 +76,67 @@ class Node:
             yield from c.walk()
 
 
-def tokenize(text: str) -> list[Token]:
-    """Split into tokens. In strings only \\" is an escape (Workbench does not escape
-    backslashes: "\\\\" is two literal backslashes, "\\\\\\"" a backslash then a quote).
-    Outside strings, a "\\" ending a line continues the logical line."""
-    tokens: list[Token] = []
-    i, line, group, n = 0, 1, 1, len(text)
-    start = 0  # string start line, for messages
-    while i < n:
-        c = text[i]
-        if c == "\n":
+# One regex alternative per token kind. In strings only \" is an escape: Workbench does not
+# escape backslashes ("\\" is two literal backslashes, \\" a backslash then an escaped quote).
+_TOKEN = re.compile(
+    r'(?P<nl>\n)'
+    r'|(?P<ws>[ \t\r﻿]+)'
+    r'|(?P<cont>\\[ \t]*\r?\n)'  # "\" ending a line: the logical line continues
+    r'|(?P<comment>//[^\n]*)'
+    r'|(?P<punct>[{}:])'
+    r'|(?P<string>"(?:[^"\\]|\\"|\\(?!"))*")'
+    r'|(?P<open>")'  # a quote that never closes
+    r'|(?P<word>[^\s{}:"]+)'
+)
+
+
+def _scan(text: str):
+    """Yield (kind, text, physical line, logical line) for every token."""
+    line = group = 1
+    for m in _TOKEN.finditer(text):
+        kind = m.lastgroup
+        if kind == "nl":
             line += 1
             group += 1
-            i += 1
-        elif c in " \t\r﻿":
-            i += 1
-        elif c == "\\" and text[i + 1:i + 3].lstrip("\r").startswith("\n"):
-            # Line continuation: skip to after the newline without starting a new logical line.
-            i = text.index("\n", i) + 1
+        elif kind == "cont":
             line += 1
-        elif c == "/" and text.startswith("//", i):
-            j = text.find("\n", i)
-            i = n if j < 0 else j
-        elif c in "{}:":
-            tokens.append(Token(c, c, line, group))
-            i += 1
-        elif c == '"':
-            j, buf, start = i + 1, [], line
-            while j < n and text[j] != '"':
-                if text[j] == "\\" and j + 1 < n and text[j + 1] == '"':
-                    buf.append('"')
-                    j += 2
-                    continue
-                if text[j] == "\n":
-                    line += 1
-                buf.append(text[j])
-                j += 1
-            if j >= n:
-                raise EnfusionSyntaxError("unterminated string", start)
-            tokens.append(Token("string", "".join(buf), start, group))
-            i = j + 1
+        elif kind in ("ws", "comment"):
+            continue
+        elif kind == "string":
+            s = m.group()
+            yield "string", s[1:-1].replace('\\"', '"'), line, group
+            line += s.count("\n")
+        elif kind == "open":
+            raise EnfusionSyntaxError("unterminated string", line)
         else:
-            j = i
-            while j < n and text[j] not in ' \t\r\n{}:"':
-                j += 1
-            tokens.append(Token("word", text[i:j], line, group))
-            i = j
-    return tokens
+            yield ("word" if kind == "word" else m.group()), m.group(), line, group
+
+
+def tokenize(text: str) -> list[Token]:
+    """Split into tokens (see _TOKEN for the string and line-continuation rules)."""
+    return [Token(k, t, ln, g) for k, t, ln, g in _scan(text)]
+
+
+def check_syntax(text: str) -> None:
+    """Fast structural check without building the tree (strings closed, braces balanced, no
+    stray ':' outside a node header). Raises EnfusionSyntaxError. Meant for very large files."""
+    depth, opened, colon_line, colon_group = 0, [], None, None
+    for kind, _, line, group in _scan(text):
+        if kind == ":":
+            colon_line, colon_group = line, group
+        elif kind == "{":
+            depth += 1
+            opened.append(line)
+            colon_line = None
+        elif kind == "}":
+            if depth == 0:
+                raise EnfusionSyntaxError("unexpected '}'", line)
+            depth -= 1
+            opened.pop()
+        if colon_line is not None and group != colon_group:
+            raise EnfusionSyntaxError("':' outside a node header", colon_line)
+    if depth:
+        raise EnfusionSyntaxError(f"missing '}}' for the block opened line {opened[-1]}", line if opened else 0)
 
 
 def parse(text: str, strict: bool = True) -> Node:

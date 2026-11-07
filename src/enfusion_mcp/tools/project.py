@@ -9,6 +9,7 @@ GUIDs of project resources come from their .meta files ("Name \"{GUID}path\"").
 
 from __future__ import annotations
 
+import os
 import posixpath
 import re
 from pathlib import Path
@@ -168,11 +169,19 @@ def write(project: str, path: str, content: str, create_directories: bool = True
     return "\n".join(lines + notes)
 
 
+def walk_files(root: Path):
+    """Files of a project, skipping hidden folders (.git, .NavData...) without entering them."""
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+        for name in filenames:
+            if not name.startswith("."):
+                yield Path(dirpath) / name
+
+
 def _metas(root: Path):
-    for meta in root.rglob("*.meta"):
-        if any(part.startswith(".") for part in meta.relative_to(root).parts):
-            continue
-        yield meta
+    for f in walk_files(root):
+        if f.name.endswith(".meta"):
+            yield f
 
 
 def resource(project: str, ref: str) -> str:
