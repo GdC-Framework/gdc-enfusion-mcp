@@ -132,6 +132,6 @@ def build_terr(verts: int, block_verts: int, blocks_per_tile: int, cell: float, 
                                (b"MATS", mats), (b"GRAS", b"\1\2\3")])
 
 
-def build_ttile(blocks: dict[int, tuple[int, ...]]) -> bytes:
+def build_ttile(blocks: dict[int, tuple[int, ...]], hght: bytes = b"\0" * 3) -> bytes:
     lrs2 = b"".join(struct.pack("<HHH", bid, 0, len(m)) + struct.pack(f"<{len(m)}H", *m) for bid, m in blocks.items())
-    return build_iff(b"TERR", [(b"VERS", struct.pack("<I", 9)), (b"HGHT", b"\0" * 3), (b"LRS2", lrs2)])
+    return build_iff(b"TERR", [(b"VERS", struct.pack("<I", 9)), (b"HGHT", hght), (b"LRS2", lrs2)])

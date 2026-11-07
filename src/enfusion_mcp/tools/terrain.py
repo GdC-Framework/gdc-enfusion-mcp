@@ -48,6 +48,24 @@ class _Terrain:
             raise ToolError(str(e)) from e
         self.label = self.files.where(path)
         self._blocks: dict[int, dict[int, tuple[int, ...]]] = {}
+        self._heights: dict[int, np.ndarray] = {}
+
+    def vertex(self, i: int, j: int) -> float:
+        """Raw height of grid vertex (i, j) (X, Z)."""
+        cpt = self.t.cells_per_tile
+        tc, tr = min(i // cpt, self.t.tiles_x - 1), min(j // cpt, self.t.tiles_z - 1)
+        n = tr * self.t.tiles_x + tc
+        if n not in self._heights:
+            data = self.files.read(self.t.tile_path(n))
+            if data is None:
+                raise ToolError(f"Tile {n} not found: {self.files.where(self.t.tile_path(n))}")
+            self._heights[n] = _check(tf.heights, data, cpt + 1)
+        return float(self._heights[n][j - tr * cpt, i - tc * cpt])
+
+    def height(self, x: float, z: float) -> tuple[float, int]:
+        """(height in metres, tile number) at a world point."""
+        n, _, _ = _check(self.t.locate, x, z)
+        return tf.height_at(self.t, self.vertex, x, z), n
 
     def blocks(self, n: int) -> dict[int, tuple[int, ...]]:
         if n not in self._blocks:
@@ -242,6 +260,40 @@ def surface_map(source: str, path: str, x0: float, z0: float, x1: float, z1: flo
     return "\n".join(lines)
 
 
+def height(source: str, path: str, x: float, z: float, where: str = "") -> str:
+    tr = _Terrain(source, path, where)
+    h, n = tr.height(x, z)
+    return f"{tr.label}\nHeight at ({x:g}, {z:g}): {h:.3f} m (tile {n})"
+
+
+def world_terrain(files, world: str) -> str:
+    """The .terr file of a world: the only one under the world's folder."""
+    folder = strip_guid(world).replace("\\", "/").rsplit("/", 1)[0]
+    found = files.find(folder, ".terr")
+    if len(found) != 1:
+        raise ToolError(f"{'Several' if found else 'No'} .terr file(s) under {folder}"
+                        + (f" ({', '.join(found)})" if found else "") + ": give `terrain`.")
+    return found[0]
+
+
+def link(source: str, world: str, x: float, z: float, where: str = "", terrain: str = "",
+               above: float = 40.0, back: float = 30.0) -> str:
+    world = strip_guid(world)
+    if not world.lower().endswith(".ent"):
+        raise ToolError("Give the path of the world's .ent file, e.g. 'worlds/Arland/Arland.ent'.")
+    files = Files(source, where)
+    if files.read(world) is None:
+        raise ToolError(f"World not found: {files.where(world)}")
+    tr = _Terrain(source, terrain or world_terrain(files, world), where)
+    h, _ = tr.height(x, z)
+    pitch = -math.degrees(math.atan2(above, back)) if back > 0 else -90.0
+    pid = files.project_id()
+    link = (f"enfusion://WorldEditor/{'~' + pid + ':' if pid else ''}{world};"
+            f"{x:g},{h + above:.1f},{z - back:g};{pitch:.0f},0,0")
+    return (f"{link}\nCamera {above:g} m above the ground ({h:.1f} m) and {back:g} m south of ({x:g}, {z:g}), "
+            f"looking north. Needs the enfusion:// protocol registered (Workbench Options > Workbench).")
+
+
 TerrArg = Annotated[str, Field(description="Path of the terrain's .terr file, e.g. 'worlds/Arland/Terrain/Terrain.terr' "
                                            "or 'World/Zimnitrita/Terrain/Terrain.terr'.")]
 
@@ -252,6 +304,33 @@ def register(server: MCPServer) -> None:
         """Read a terrain's grid (size, height point spacing, tiles, blocks, surface mask resolution and
         encoding) and its numbered list of surface materials. Changes nothing."""
         return info(source, terrain, where)
+
+    @server.tool(annotations=READ_ONLY)
+    def terrain_height(
+        source: SourceArg,
+        terrain: TerrArg,
+        x: Annotated[float, Field(description="World X (m).")],
+        z: Annotated[float, Field(description="World Z (m).")],
+        where: WhereArg = "",
+    ) -> str:
+        """Terrain height at one point, as the game computes it (two triangles per cell). Changes nothing."""
+        return height(source, terrain, x, z, where)
+
+    @server.tool(annotations=READ_ONLY)
+    def world_link(
+        source: SourceArg,
+        world: Annotated[str, Field(description="Path of the world's .ent file, e.g. 'worlds/Arland/Arland.ent' "
+                                                "or 'World/Zimnitrita/Zimnitrita.ent'.")],
+        x: Annotated[float, Field(description="World X (m) of the point to look at.")],
+        z: Annotated[float, Field(description="World Z (m) of the point to look at.")],
+        where: WhereArg = "",
+        terrain: Annotated[str, Field(description="The world's .terr file, when its folder holds several.")] = "",
+        above: Annotated[float, Field(description="Camera height above the ground (m).")] = 40.0,
+        back: Annotated[float, Field(description="Camera distance south of the point (m); 0 = straight down.")] = 30.0,
+    ) -> str:
+        """An enfusion:// link that opens the World Editor on a world with the camera above a point,
+        looking at it from the south. Give it to the user with any world coordinates. Changes nothing."""
+        return link(source, world, x, z, where, terrain, above, back)
 
     @server.tool(annotations=READ_ONLY)
     def terrain_surface(

@@ -21,6 +21,12 @@ MATS = ["{0000000000000001}T/Grass.emat", "{0000000000000002}T/Dirt.emat",
 TERR = "World/T/Terrain/Terrain.terr"
 
 
+def slope(n: int) -> bytes:
+    """HGHT of tile n (5 x 5 vertices) for the plane height = x + 2 z (raw 6553 = 204.78125 m = -offset)."""
+    tx, tz = n % 2, n // 2
+    return b"".join(struct.pack("<H", 6553 + 32 * ((tx * 4 + i) + 2 * (tz * 4 + j))) for j in range(5) for i in range(5))
+
+
 def r32_mask(values: dict[tuple[int, int], list[int]], res: int = 4) -> bytes:
     """R32_UINT mask: (row, col) -> 5-bit fields."""
     data = bytearray(res * res * 4)
@@ -45,14 +51,15 @@ def proj(tmp_path, monkeypatch):
     (root / "addon.gproj").write_text('GameProject {\n ID "Map"\n}\n')
     (d.parent / "Terrain.terr").write_bytes(build_terr(9, 3, 2, 1.0, MATS))
     # Tile 0: block 0 lists Grass (base) and Asphalt; 5-bit mask.
-    (d / "Terrain_0.ttile").write_bytes(build_ttile({0: (0, 2), 1: (0,), 4: (0,), 5: (0,)}))
+    (d / "Terrain_0.ttile").write_bytes(build_ttile(hght=slope(0), blocks={0: (0, 2), 1: (0,), 4: (0,), 5: (0,)}))
     (d / "Terrain_0_layer.edds").write_bytes(r32_mask({(0, 0): [31], (0, 1): [10]}))
     # Tile 1: one material per block, no mask.
-    (d / "Terrain_1.ttile").write_bytes(build_ttile({2: (1,), 3: (1,), 6: (1,), 7: (1,)}))
+    (d / "Terrain_1.ttile").write_bytes(build_ttile(hght=slope(1), blocks={2: (1,), 3: (1,), 6: (1,), 7: (1,)}))
     # Tile 2: block 8 lists Dirt (base) and Rock; 8-bit mask.
-    (d / "Terrain_2.ttile").write_bytes(build_ttile({8: (1, 3), 9: (1,), 12: (1,), 13: (1,)}))
+    (d / "Terrain_2.ttile").write_bytes(build_ttile(hght=slope(2), blocks={8: (1, 3), 9: (1,), 12: (1,), 13: (1,)}))
     (d / "Terrain_2_layer.edds").write_bytes(rgba_mask({(0, 0): [200]}))
-    (d / "Terrain_3.ttile").write_bytes(build_ttile({10: (0,), 11: (0,), 14: (0,), 15: (0,)}))
+    (d / "Terrain_3.ttile").write_bytes(build_ttile(hght=slope(3), blocks={10: (0,), 11: (0,), 14: (0,), 15: (0,)}))
+    (root / "World" / "T" / "T.ent").write_text("")
     monkeypatch.setattr(local, "recent_projects", lambda: [root / "addon.gproj"])
     monkeypatch.setenv("ENFUSION_EXPORT_DIR", str(tmp_path / "exports"))
     monkeypatch.setenv("ENFUSION_BACKUP_DIR", str(tmp_path / "backups"))
@@ -128,3 +135,18 @@ def test_sampling(proj, monkeypatch):
     out = terrain.surface_map("project", TERR, 0, 0, 8, 8, "Map")
     assert "4 x 4 px of 2 m" in out and "sampled" in out
     assert np.isclose(sum(float(l.split()[1]) for l in out.splitlines() if l.startswith("  #")), 100, atol=0.5)
+
+
+def test_height_and_link(proj):
+    for x, z in [(0, 0), (1.25, 0.5), (3.9, 3.9), (4.0, 2.5), (7.5, 7.75)]:
+        assert f"Height at ({x:g}, {z:g}): {x + 2 * z:.3f} m" in terrain.height("project", TERR, x, z, "Map")
+    out = terrain.link("project", "World/T/T.ent", 5, 6, "Map", above=10, back=0)
+    assert out.startswith("enfusion://WorldEditor/~Map:World/T/T.ent;5,27.0,6;-90,0,0")
+    assert ";5,57.0,-24;-53,0,0" in terrain.link("project", "World/T/T.ent", 5, 6, "Map")
+    with pytest.raises(ToolError, match="outside"):
+        terrain.height("project", TERR, 9, 1, "Map")
+    with pytest.raises(ToolError, match="World not found"):
+        terrain.link("project", "World/T/Nope.ent", 1, 1, "Map")
+    (proj / "World" / "T" / "Other.terr").write_bytes(b"")
+    with pytest.raises(ToolError, match="Several"):
+        terrain.link("project", "World/T/T.ent", 1, 1, "Map")

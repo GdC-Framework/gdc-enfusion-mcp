@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -44,6 +45,7 @@ class Files:
         elif source == "addon":
             mod, _ = addon.find_mod(addon.all_mods(), where)
             self._mod_files = addon.files_of(mod).files
+            self._mod_id = mod.id
             self.label = f"mod {mod.label}, {mod.guid}"
         else:
             raise ToolError(f"Unknown source '{source}'.")
@@ -59,6 +61,32 @@ class Files:
             return target.read_bytes() if target.is_file() else None
         entry = self._mod_files.get(normalize(path))
         return pak.read_file(entry) if entry else None
+
+    def find(self, folder: str, suffix: str) -> list[str]:
+        """Paths (as spelled in the source) of the files under `folder` ending with `suffix`."""
+        folder, suffix = normalize(strip_guid(folder)), suffix.lower()
+        if self.source == "project":
+            base = project.inside(self._root, folder)
+            return sorted(p.relative_to(self._root.resolve()).as_posix() for p in base.rglob("*")
+                          if p.is_file() and p.name.lower().endswith(suffix)) if base.is_dir() else []
+        if self.source == "game":
+            paths = [v[0].entry.path for k, v in self._game.files.items()
+                     if k.startswith(folder + "/") and k.endswith(suffix)]
+        else:
+            paths = [e.path for k, e in self._mod_files.items() if k.startswith(folder + "/") and k.endswith(suffix)]
+        return sorted(paths)
+
+    def project_id(self) -> str:
+        """gproj ID of the source ("" for the base game), as used in "~ID:path" resource links."""
+        if self.source == "game":
+            return ""
+        if self.source == "addon":
+            return self._mod_id
+        for gproj in self._root.glob("*.gproj"):
+            m = re.search(r'^\s*ID\s+"([^"]+)"', gproj.read_text(encoding="utf-8-sig", errors="replace"), re.M)
+            if m:
+                return m.group(1)
+        raise ToolError(f"No gproj ID found in {self._root}.")
 
     def where(self, path: str) -> str:
         """Display name of a file of this source."""

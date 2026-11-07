@@ -138,6 +138,28 @@ def parse_terr(data: bytes, path: str = "") -> Terrain:
     return Terrain(path, vx, vz, bv, bpt, cell, scale, offset, names)
 
 
+def heights(ttile: bytes, side: int) -> np.ndarray:
+    """(side, side) raw u16 heights of one tile (HGHT chunk), rows = Z ascending; edges shared with neighbours.
+    Height in metres = raw * height_scale + height_offset."""
+    form, chunks = iff(ttile)
+    data = chunks.get(b"HGHT")
+    if form != b"TERR" or data is None or len(data) != side * side * 2:
+        raise TerrainFormatError(f"Not a terrain tile with {side} x {side} heights (HGHT chunk).")
+    return np.frombuffer(data, "<u2").reshape(side, side)
+
+
+def height_at(t: Terrain, vertex, x: float, z: float) -> float:
+    """Terrain height at (x, z) as the game computes it: each cell is split into two triangles along
+    its (i+1, j)-(i, j+1) diagonal (checked to the millimetre on points snapped by the editor, see
+    tools/zimnitrita/terrain_ttile.py). `vertex(i, j)` returns the raw height of grid vertex (i, j)."""
+    fx, fz = x / t.cell, z / t.cell
+    i, j = min(int(fx), t.verts_x - 2), min(int(fz), t.verts_z - 2)
+    dx, dz = fx - i, fz - j
+    a, b, c, d = vertex(i, j), vertex(i + 1, j), vertex(i, j + 1), vertex(i + 1, j + 1)
+    raw = a + (b - a) * dx + (c - a) * dz if dx + dz <= 1 else d + (c - d) * (1 - dx) + (b - d) * (1 - dz)
+    return raw * t.height_scale + t.height_offset
+
+
 def block_materials(ttile: bytes) -> dict[int, tuple[int, ...]]:
     """{block id: global material indices} of one tile (LRS2 chunk)."""
     form, chunks = iff(ttile)
