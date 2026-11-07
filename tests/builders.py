@@ -72,3 +72,48 @@ def write_addon(root: Path, folder: str, gproj: str, files: dict[str, bytes],
     (d / "data.pak").write_bytes(build_pak(files))
     if guids is not None:
         (d / "resourceDatabase.rdb").write_bytes(build_rdb([(p, 0x04, g) for p, g in guids.items()]))
+
+
+def lz4_literals(data: bytes) -> bytes:
+    """One LZ4 block holding `data` as literals only."""
+    n, out = len(data), bytearray()
+    if n < 15:
+        out.append(n << 4)
+    else:
+        out.append(0xF0)
+        rest = n - 15
+        while rest >= 255:
+            out.append(255)
+            rest -= 255
+        out.append(rest)
+    return bytes(out) + data
+
+
+def build_edds(width: int, height: int, mips: list, dxgi: int | None = 28, fourcc: bytes = b"DX10",
+               bit_count: int = 0) -> bytes:
+    """An .edds; `mips` largest first, each item raw bytes (stored COPY) or ("LZ4", total, [blocks])
+    with blocks as (flags, block bytes). Stored smallest first, as Enfusion does."""
+    header = bytearray(124)
+    struct.pack_into("<IIIIII", header, 0, 124, 0x1007 | 0x20000, height, width, 0, 0)
+    struct.pack_into("<I", header, 24, len(mips))
+    struct.pack_into("<I", header, 72, 32)  # pixel format size
+    if fourcc:
+        struct.pack_into("<I", header, 76, 0x4)  # DDPF_FOURCC
+        header[80:84] = fourcc
+    else:
+        struct.pack_into("<IIIIII", header, 76, 0x41, 0, bit_count, 0xFF0000, 0xFF00, 0xFF)
+        struct.pack_into("<I", header, 100, 0xFF000000)
+    out = b"DDS " + bytes(header)
+    if fourcc == b"DX10":
+        out += struct.pack("<IIIII", dxgi, 3, 0, 1, 0)
+    stored = []
+    for m in reversed(mips):
+        if isinstance(m, tuple):
+            _, total, blocks = m
+            blob = struct.pack("<I", total) + b"".join(
+                struct.pack("<I", len(b) | flags << 24) + b for flags, b in blocks)
+            stored.append((b"LZ4 ", blob))
+        else:
+            stored.append((b"COPY", m))
+    out += b"".join(tag + struct.pack("<I", len(b)) for tag, b in stored)
+    return out + b"".join(b for _, b in stored)

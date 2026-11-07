@@ -7,7 +7,7 @@ name = "enfusion-mcp"
 version = "0.1.0"
 description = "Serveur MCP en Python pour Arma Reforger / Enfusion (services de base)"
 requires-python = ">=3.12"
-dependencies = ["mcp>=2.3,<3", "lxml>=5"]
+dependencies = ["mcp>=2.3,<3", "lxml>=5", "pillow>=11"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
