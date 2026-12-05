@@ -17,6 +17,7 @@ from enfusion_mcp.backup import backup
 from enfusion_mcp.formats import enfusion_text
 from enfusion_mcp.game import data
 from enfusion_mcp.game.addons import dependency_closure, known_addons, read_gproj
+from enfusion_mcp.tools import logs
 from enfusion_mcp.tools.project import Project, _metas, meta_info, project_dir
 from enfusion_mcp.workbench import local
 
@@ -165,6 +166,26 @@ def build_command(exe: Path, gproj: Path, addon_id: str, platform: str, output: 
     return cmd
 
 
+def scan_build_log(text: str, addon_id: str) -> tuple[list[str], list[str], int]:
+    """Errors, warnings about the addon, and count of skipped lines of the shutdown 'Resource leaks'
+    report (see logs.LEAKS_HEADER)."""
+    errors, warnings, leaks, in_leaks = [], [], 0, False
+    for line in text.splitlines():
+        if logs.LEAKS_HEADER in line:
+            in_leaks = True
+            continue
+        if in_leaks:
+            if "(E)" in line and logs.is_leak_entry(line.split("(E):", 1)[1].strip()):
+                leaks += 1
+                continue
+            in_leaks = False
+        if "(E)" in line:
+            errors.append(line.strip())
+        elif "(W)" in line and addon_id.lower() in line.lower():
+            warnings.append(line.strip())
+    return errors, warnings, leaks
+
+
 def _new_log_dir(before: set[Path]) -> Path | None:
     logs = local.profile_dir().parent / "logs"
     new = [d for d in logs.glob("logs_*") if d.is_dir() and d not in before]
@@ -211,19 +232,18 @@ def build(project: str, output: str, platform: str = "PC", filter_path: str | No
         code, timed_out = None, True
     elapsed = time.monotonic() - start
     log_dir = _new_log_dir(before)
-    errors, warnings = [], []
+    errors, warnings, leaks = [], [], 0
     if log_dir and (log_dir / "console.log").is_file():
-        for line in (log_dir / "console.log").read_text(encoding="utf-8", errors="replace").splitlines():
-            if "(E)" in line:
-                errors.append(line.strip())
-            elif "(W)" in line and gp.id.lower() in line.lower():
-                warnings.append(line.strip())
+        errors, warnings, leaks = scan_build_log(
+            (log_dir / "console.log").read_text(encoding="utf-8", errors="replace"), gp.id)
     files = sum(1 for f in out.rglob("*") if f.is_file())
     status = ("TIMEOUT: the build instance was stopped" if timed_out
               else "SUCCESS" if code == 0 and not errors else f"FAILED (exit code {code}, {len(errors)} errors in the log)")
     lines = [f"Build of {gp.id} ({platform}): {status} in {elapsed:.0f} s",
              f"Output: {out} ({files} files)", "Command: " + " ".join(f'"{c}"' if " " in c else c for c in cmd),
              f"Log: {log_dir or 'no new Workbench log found'}"]
+    if leaks:
+        lines.append(f"Not counted as errors: {leaks} 'Resource leaks' lines that Workbench logs as (E) when it exits.")
     if errors:
         lines += ["", f"Errors ({len(errors)}):"] + [f"  {e}" for e in errors[:60]]
         if len(errors) > 60:

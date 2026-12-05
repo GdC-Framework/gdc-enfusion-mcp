@@ -50,6 +50,17 @@ class Summary:
     errors: dict[tuple[str, str], Group] = field(default_factory=dict)
     warnings: int = 0
     lines: int = 0
+    leaks: int = 0  # lines of the shutdown "Resource leaks" report, not counted as errors
+
+
+# Every Workbench or game run ends with this block of (E) lines, one "<resource path>   <count>" each:
+# a shutdown report of resources still referenced, not errors of the run.
+LEAKS_HEADER = "==== Resource leaks ===="
+_LEAK_ENTRY = re.compile(r"^\S.*\s\d+$")
+
+
+def is_leak_entry(msg: str) -> bool:
+    return bool(_LEAK_ENTRY.match(msg))
 
 
 def _resolve(path: str) -> tuple[Path, list[str]]:
@@ -68,6 +79,7 @@ def _resolve(path: str) -> tuple[Path, list[str]]:
 def summarize_text(lines: list[str], max_events: int = 80) -> Summary:
     s = Summary(lines=len(lines))
     i = 0
+    in_leaks = False
     while i < len(lines):
         raw = lines[i].rstrip("\r\n")
         i += 1
@@ -78,6 +90,14 @@ def summarize_text(lines: list[str], max_events: int = 80) -> Summary:
         if not m:
             continue
         time, category, level, msg = m.group(1), m.group(2), m.group(3), m.group(4).strip()
+        if msg == LEAKS_HEADER:
+            in_leaks = True
+            continue
+        if in_leaks:
+            if level == "(E)" and is_leak_entry(msg):
+                s.leaks += 1
+                continue
+            in_leaks = False
         if msg.startswith(("Initializing engine, version", "CLI Params:")) or msg.startswith("Creating game instance"):
             if not any(h.endswith(msg) for h in s.header):
                 s.header.append(msg)
@@ -121,6 +141,8 @@ def summary(path: str, top: int = 25) -> str:
     out += [f"  {t}" for t in s.timeline] or ["  (none)"]
     groups = sorted(s.errors.items(), key=lambda kv: (-kv[1].count, kv[1].first))
     out += ["", f"Errors: {total_errors} in {len(groups)} kinds; warnings: {s.warnings}. Most frequent:"]
+    if s.leaks:
+        out.insert(-1, f"Not counted as errors: {s.leaks} lines of the 'Resource leaks' report written at exit.")
     for (category, _), g in groups[:top]:
         out.append(f"  {g.count:>6} × {category}  (first {g.first})  {g.example}")
     if len(groups) > top:

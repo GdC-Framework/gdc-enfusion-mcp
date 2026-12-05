@@ -74,3 +74,15 @@ async def test_tool_over_mcp(folder):
     async with Client(create_server()) as client:
         r = await client.call_tool("log_summary", {"path": str(folder)})
         assert not r.is_error and "RplCreationError" in r.content[0].text
+
+
+def test_resource_leaks_report_not_counted():
+    lines = """19:10:19.312  RESOURCES (E): Resource build failed ($MyMod:a.json)
+19:10:21.474 RESOURCES (E): ==== Resource leaks ====
+19:10:21.474 RESOURCES (E): UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.edds   1
+19:10:21.474 RESOURCES (E): ui/fonts/robotomono_msdf_28.edds   3
+19:10:21.500 SCRIPT    (E): a real error after the block""".splitlines()
+    s = logs.summarize_text(lines)
+    assert s.leaks == 2
+    assert sorted(g.example for g in s.errors.values()) == ["Resource build failed ($MyMod:a.json)",
+                                                            "a real error after the block"]

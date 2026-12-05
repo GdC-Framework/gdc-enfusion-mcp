@@ -144,3 +144,19 @@ def test_mod_build_refuses_installed_handlers(tmp_path, monkeypatch):
     with pytest.raises(Exception, match="wb_handlers_remove"):
         mod.build("MyMod", str(tmp_path / "out"))
     assert not (tmp_path / "out").exists()
+
+
+def test_build_log_skips_resource_leaks():
+    log = """19:10:19.312  RESOURCES (E): Resource build failed. Resource file is not registered ($MyMod:a.json)
+19:10:15.870     RESOURCES (W): resource not registered: @"$MyMod:a.json". Setting null GUID
+19:10:15.900     RESOURCES (W): unrelated warning
+19:10:21.432 ENGINE       : Game destroyed.
+19:10:21.474 RESOURCES (E): ==== Resource leaks ====
+19:10:21.474 RESOURCES (E): UI/Fonts/RobotoCondensed/RobotoCondensed_Regular.edds   1
+19:10:21.474 RESOURCES (E): ui/fonts/robotomono_msdf_28.edds   1
+19:10:21.500 SCRIPT    (E): a real error after the block"""
+    errors, warnings, leaks = mod.scan_build_log(log, "MyMod")
+    assert leaks == 2
+    assert [e.split(": ", 1)[1] for e in errors] == [
+        "Resource build failed. Resource file is not registered ($MyMod:a.json)", "a real error after the block"]
+    assert len(warnings) == 1
