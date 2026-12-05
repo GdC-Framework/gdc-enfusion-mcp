@@ -1,0 +1,8 @@
+GameProject {
+ ID "GDC_EnfusionMCP_Test"
+ GUID "6EC62019DB7A86BA"
+ TITLE "GDC EnfusionMCP Test"
+ Dependencies {
+  "58D0FB3206B6F859"
+ }
+}
