@@ -1,4 +1,4 @@
-# enfusion-mcp-py
+# gdc-enfusion-mcp
 
 Python MCP server for Arma Reforger / Enfusion. It started as a port of the TypeScript server [`enfusion-mcp`](https://github.com/Articulated7/enfusion-mcp) (no longer maintained by its author) and has become a separate project, greatly extended and built on its own rules. These instructions are for Claude when working on this repository. Installation and usage: [README.md](README.md).
 
@@ -11,4 +11,4 @@ Python MCP server for Arma Reforger / Enfusion. It started as a port of the Type
 - Never reinvent a format already described in `docs/formats.md`, nor a Workbench behaviour described in `docs/workbench.md`: start from what is documented, and add what you discover.
 - At the end of each step: remove what is done from the BACKLOG, and note it in the "unreleased" section of the CHANGELOG. An idea coming from another project goes into the BACKLOG, under the matching theme, with the case that prompted it.
 - **Everything is written in English** (code, comments, documentation, BACKLOG, CHANGELOG), except `README.fr.md`, the French copy of the README: when the README changes, update both. Talk to the user in French.
-- **`GDC_EMCP_WB_ExecuteAction`** (`src/enfusion_mcp/workbench/debug/`) triggers any Workbench menu. Before **each** call: write an explicit warning ("I am about to use GDC_EMCP_WB_ExecuteAction", the exact menu, the reason, what it can modify), ask for confirmation, and only call it after an explicit "yes", for that menu only. Never in series, nor in the same turn as the request.
+- **`GDC_EMCP_WB_ExecuteAction`** (`src/gdc_enfusion_mcp/workbench/debug/`) triggers any Workbench menu. Before **each** call: write an explicit warning ("I am about to use GDC_EMCP_WB_ExecuteAction", the exact menu, the reason, what it can modify), ask for confirmation, and only call it after an explicit "yes", for that menu only. Never in series, nor in the same turn as the request.

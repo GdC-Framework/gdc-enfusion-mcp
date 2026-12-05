@@ -1,4 +1,4 @@
-# enfusion-py
+# gdc-enfusion-mcp
 
 *[English](README.md) · Français*
 
@@ -11,7 +11,7 @@ Il est né d'un constat : sans lui, l'IA redécouvre à chaque session le format
 Chaque outil fait **une seule opération, bien définie et vérifiable** : lire un fichier du jeu, donner le GUID d'une ressource, lister les entités d'un calque, ajouter une entité avec sauvegarde. C'est l'IA qui les assemble, et cet assemblage reste visible dans la conversation. Il n'y a pas d'outil du type « créer un mod complet » : vous gardez la compréhension de ce qui se fait.
 
 - **Lecture et écriture séparées**, un outil par domaine.
-- **Sauvegarde avant toute écriture**, hors du mod : `%LOCALAPPDATA%\enfusion-py\backups\<horodatage>_<action>\`.
+- **Sauvegarde avant toute écriture**, hors du mod : `%LOCALAPPDATA%\gdc-enfusion-mcp\backups\<horodatage>_<action>\`.
 - **Le Workbench n'est jamais tué.** Il n'est lancé (`wb_launch`) qu'à votre demande, et `wb_close` ne ferme qu'un Workbench lancé ainsi, comme la croix de sa fenêtre.
 - **Aucun contenu de Bohemia Interactive n'est redistribué** : la documentation de l'API et du wiki est générée sur votre poste (voir plus bas).
 
@@ -26,21 +26,21 @@ Chaque outil fait **une seule opération, bien définie et vérifiable** : lire 
 Avec `uv`, le serveur s'installe depuis ce dépôt, sans le cloner :
 
 ```bash
-uv tool install git+https://github.com/<organisation>/enfusion-mcp-py
+uv tool install git+https://github.com/GdC-Framework/gdc-enfusion-mcp
 ```
 
-Cela installe trois commandes : `enfusion-mcp-py` (le serveur), `enfusion-py-api-scrape` et `enfusion-py-wiki-convert` (la préparation des données). Pour mettre à jour : `uv tool upgrade enfusion-mcp`.
+Cela installe trois commandes : `gdc-enfusion-mcp` (le serveur), `gdc-enfusion-mcp-api-scrape` et `gdc-enfusion-mcp-wiki-convert` (la préparation des données). Pour mettre à jour : `uv tool upgrade gdc-enfusion-mcp`.
 
 Puis déclarez le serveur dans votre client. Pour Claude Code, une fois pour tous vos projets :
 
 ```bash
-claude mcp add --scope user enfusion-py -- enfusion-mcp-py
+claude mcp add --scope user gdc-enfusion-mcp -- gdc-enfusion-mcp
 ```
 
 Pour un autre client, la configuration habituelle est :
 
 ```json
-{ "mcpServers": { "enfusion-py": { "command": "enfusion-mcp-py" } } }
+{ "mcpServers": { "gdc-enfusion-mcp": { "command": "gdc-enfusion-mcp" } } }
 ```
 
 ### Variables d'environnement (facultatives)
@@ -49,8 +49,8 @@ Pour un autre client, la configuration habituelle est :
 |---|---|---|
 | `ENFUSION_GAME_PATH` | Dossier d'Arma Reforger | `C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger` |
 | `ENFUSION_WORKBENCH_PATH` | Dossier d'Arma Reforger Tools | `C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger Tools` |
-| `ENFUSION_DATA_DIR` | Données générées (API, wiki) | `%LOCALAPPDATA%\enfusion-py\data` |
-| `ENFUSION_BACKUP_DIR` | Sauvegardes | `%LOCALAPPDATA%\enfusion-py\backups` |
+| `ENFUSION_DATA_DIR` | Données générées (API, wiki) | `%LOCALAPPDATA%\gdc-enfusion-mcp\data` |
+| `ENFUSION_BACKUP_DIR` | Sauvegardes | `%LOCALAPPDATA%\gdc-enfusion-mcp\backups` |
 | `ENFUSION_WORKBENCH_HOST`, `ENFUSION_WORKBENCH_PORT` | Net API du Workbench | `127.0.0.1`, `5775` |
 
 ## Préparer les données de l'API et du wiki
@@ -60,13 +60,13 @@ Les outils `api_*` et `wiki_*` lisent des données générées chez vous. Sans e
 - **API Enforce** (classes, méthodes, enums) et pages de la doc du moteur, à partir de la doc installée avec les Tools et des scripts du jeu. Quelques minutes, à relancer après chaque mise à jour du jeu :
 
   ```bash
-  enfusion-py-api-scrape
+  gdc-enfusion-mcp-api-scrape
   ```
 
 - **Wiki de la communauté BI** : à partir d'un export XML du wiki (*Special:Export*), que le site ne permet pas d'automatiser. La procédure est dans [docs/data.md](docs/data.md) :
 
   ```bash
-  enfusion-py-wiki-convert chemin\vers\export.xml
+  gdc-enfusion-mcp-wiki-convert chemin\vers\export.xml
   ```
 
 ## Préparer le Workbench (outils `wb_*`)

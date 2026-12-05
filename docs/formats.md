@@ -2,7 +2,7 @@
 
 What the project decoded and verified on real data (Arma Reforger 1.9). **Before writing code that reads or writes one of these formats, start from here**: several were rediscovered more than once, with errors.
 
-The matching code is in `src/enfusion_mcp/formats/`.
+The matching code is in `src/gdc_enfusion_mcp/formats/`.
 
 ## Locations
 

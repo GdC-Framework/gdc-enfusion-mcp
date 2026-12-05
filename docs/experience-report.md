@@ -1,4 +1,4 @@
-# Enfusion-py, an MCP server for GDC and terrain creation
+# gdc-enfusion-mcp, an MCP server for GDC and terrain creation
 
 *Arma Reforger 1.9 · Workbench 1.9.0.42 · December 2026*
 
@@ -11,20 +11,20 @@ A Python MCP server to work on Arma Reforger with Claude, or with any other MCP 
 - **No abstract tools** such as "create a complete mod": they hide decisions. The original server's `mod_create`, `prefab_create`, templates and prompts were dropped.
 - **Accurate descriptions**: Claude picks the tool from them.
 - **Reading and writing are separate**, one tool per domain.
-- **Backup before any write**, outside the mod (`%LOCALAPPDATA%/enfusion-py/backups/<timestamp>_<action>/`). A backup inside the mod would be compiled or published with it.
+- **Backup before any write**, outside the mod (`%LOCALAPPDATA%/gdc-enfusion-mcp/backups/<timestamp>_<action>/`). A backup inside the mod would be compiled or published with it.
 - **Never kill the Workbench.** The original server killed it (`taskkill /F`) when its scripts were not loaded: unsaved work was lost. Here, `wb_launch` only launches it at the user's request, and `wb_close` only closes a Workbench launched by `wb_launch`, like the cross on its window: the Workbench asks to save.
 - **Do not redistribute scraped content**: the wiki and API data are generated locally, from the documentation installed with the Tools.
 - **Check against real data** before trusting a figure, including those of the official wiki.
 
 ## Technical stack
 
-- Official MCP SDK, `mcp` package 2.3. In v2, `FastMCP` is called `MCPServer` (`from mcp.server.mcpserver import MCPServer`). Stdio transport, started with `enfusion-mcp-py` (or `python -m enfusion_mcp`).
+- Official MCP SDK, `mcp` package 2.3. In v2, `FastMCP` is called `MCPServer` (`from mcp.server.mcpserver import MCPServer`). Stdio transport, started with `gdc-enfusion-mcp` (or `python -m gdc_enfusion_mcp`).
 - Python 3.12 in a virtual environment, package installed in editable mode (`pip install -e ".[dev]"`). Dependencies added along the way: Pillow (textures), numpy (terrain).
 - `pytest` tests with the SDK's in-memory client (`mcp.client.Client(create_server())`) and `anyio`. A fake Net API server is used for the Workbench tools. 122 tests.
 - Registered for the user, hence in every project. Claude cannot change its own configuration: the user does it. Installation is described in the [README](../README.md).
 
 ```
-claude mcp add --scope user enfusion-py -- <venv>/Scripts/python.exe -m enfusion_mcp
+claude mcp add --scope user gdc-enfusion-mcp -- <venv>/Scripts/python.exe -m gdc_enfusion_mcp
 ```
 
 ## Tool families
@@ -55,9 +55,9 @@ claude mcp add --scope user enfusion-py -- <venv>/Scripts/python.exe -m enfusion
 
 ## Wiki and API data
 
-- **API**: `enfusion-py-api-scrape` reads the Doxygen documentation installed with the Tools (`Workbench/docs`), in a few minutes. Enums are extracted from the game's `.c` scripts, which the public documentation does not define. Run it again after each game update. The data goes into `%LOCALAPPDATA%/enfusion-py/data`.
-- **Wiki**: the site blocks automated access (Cloudflare challenge, 403), including the MediaWiki API. Refreshing is done by hand: list of the pages of the `Arma Reforger:` namespace (5050) saved from the browser, then *Special:Export*, then conversion with `enfusion-py-wiki-convert`.
+- **API**: `gdc-enfusion-mcp-api-scrape` reads the Doxygen documentation installed with the Tools (`Workbench/docs`), in a few minutes. Enums are extracted from the game's `.c` scripts, which the public documentation does not define. Run it again after each game update. The data goes into `%LOCALAPPDATA%/gdc-enfusion-mcp/data`.
+- **Wiki**: the site blocks automated access (Cloudflare challenge, 403), including the MediaWiki API. Refreshing is done by hand: list of the pages of the `Arma Reforger:` namespace (5050) saved from the browser, then *Special:Export*, then conversion with `gdc-enfusion-mcp-wiki-convert`.
 - Converting the wiki markup needs a real parser: nested templates (keyboard shortcuts, versions), protected code (otherwise `array<string>` becomes `array`), tables as Markdown.
 
 
-*Presentation of enfusion-py, as of 5 December 2026. Details: [README](../README.md) and [docs/](.).*
+*Presentation of gdc-enfusion-mcp, as of 5 December 2026. Details: [README](../README.md) and [docs/](.).*

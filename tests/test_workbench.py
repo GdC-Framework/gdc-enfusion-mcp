@@ -5,8 +5,8 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 from fake_workbench import FakeWorkbench
-from enfusion_mcp.tools import wb_admin
-from enfusion_mcp.workbench import client as wb, local
+from gdc_enfusion_mcp.tools import wb_admin
+from gdc_enfusion_mcp.workbench import client as wb, local
 
 
 @pytest.fixture

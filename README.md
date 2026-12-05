@@ -1,4 +1,4 @@
-# enfusion-py
+# gdc-enfusion-mcp
 
 *English · [Français](README.fr.md)*
 
@@ -11,7 +11,7 @@ It grew out of one observation: without it, the AI rediscovers the `.pak` format
 Each tool does **one well-defined, verifiable operation**: read a game file, give a resource's GUID, list the entities of a layer, add an entity with a backup. The AI combines them, and that combination stays visible in the conversation. There is no "create a complete mod" tool: you keep understanding what is being done.
 
 - **Reading and writing are separate**, one tool per domain.
-- **Backup before any write**, outside the mod: `%LOCALAPPDATA%\enfusion-py\backups\<timestamp>_<action>\`.
+- **Backup before any write**, outside the mod: `%LOCALAPPDATA%\gdc-enfusion-mcp\backups\<timestamp>_<action>\`.
 - **The Workbench is never killed.** It is launched (`wb_launch`) only when you ask, and `wb_close` only closes a Workbench launched that way, like the cross on its window.
 - **No Bohemia Interactive content is redistributed**: the API and wiki documentation is generated on your machine (see below).
 
@@ -26,21 +26,21 @@ Each tool does **one well-defined, verifiable operation**: read a game file, giv
 With `uv`, the server installs straight from this repository, without cloning it:
 
 ```bash
-uv tool install git+https://github.com/<organisation>/enfusion-mcp-py
+uv tool install git+https://github.com/GdC-Framework/gdc-enfusion-mcp
 ```
 
-This installs three commands: `enfusion-mcp-py` (the server), `enfusion-py-api-scrape` and `enfusion-py-wiki-convert` (data preparation). To update: `uv tool upgrade enfusion-mcp`.
+This installs three commands: `gdc-enfusion-mcp` (the server), `gdc-enfusion-mcp-api-scrape` and `gdc-enfusion-mcp-wiki-convert` (data preparation). To update: `uv tool upgrade gdc-enfusion-mcp`.
 
 Then declare the server in your client. For Claude Code, once for all your projects:
 
 ```bash
-claude mcp add --scope user enfusion-py -- enfusion-mcp-py
+claude mcp add --scope user gdc-enfusion-mcp -- gdc-enfusion-mcp
 ```
 
 For another client, the usual configuration is:
 
 ```json
-{ "mcpServers": { "enfusion-py": { "command": "enfusion-mcp-py" } } }
+{ "mcpServers": { "gdc-enfusion-mcp": { "command": "gdc-enfusion-mcp" } } }
 ```
 
 ### Environment variables (optional)
@@ -49,8 +49,8 @@ For another client, the usual configuration is:
 |---|---|---|
 | `ENFUSION_GAME_PATH` | Arma Reforger folder | `C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger` |
 | `ENFUSION_WORKBENCH_PATH` | Arma Reforger Tools folder | `C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger Tools` |
-| `ENFUSION_DATA_DIR` | Generated data (API, wiki) | `%LOCALAPPDATA%\enfusion-py\data` |
-| `ENFUSION_BACKUP_DIR` | Backups | `%LOCALAPPDATA%\enfusion-py\backups` |
+| `ENFUSION_DATA_DIR` | Generated data (API, wiki) | `%LOCALAPPDATA%\gdc-enfusion-mcp\data` |
+| `ENFUSION_BACKUP_DIR` | Backups | `%LOCALAPPDATA%\gdc-enfusion-mcp\backups` |
 | `ENFUSION_WORKBENCH_HOST`, `ENFUSION_WORKBENCH_PORT` | Workbench Net API | `127.0.0.1`, `5775` |
 
 ## Preparing the API and wiki data
@@ -60,13 +60,13 @@ The `api_*` and `wiki_*` tools read data generated on your machine. Without it, 
 - **Enforce API** (classes, methods, enums) and the engine documentation pages, from the documentation installed with the Tools and the game scripts. A few minutes; run it again after each game update:
 
   ```bash
-  enfusion-py-api-scrape
+  gdc-enfusion-mcp-api-scrape
   ```
 
 - **BI community wiki**: from an XML export of the wiki (*Special:Export*), which the site does not allow to automate. The procedure is in [docs/data.md](docs/data.md):
 
   ```bash
-  enfusion-py-wiki-convert path\to\export.xml
+  gdc-enfusion-mcp-wiki-convert path\to\export.xml
   ```
 
 ## Preparing the Workbench (`wb_*` tools)

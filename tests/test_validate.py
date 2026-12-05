@@ -1,8 +1,8 @@
 import pytest
 
-from enfusion_mcp.game import addons
-from enfusion_mcp.tools import validate
-from enfusion_mcp.workbench import local
+from gdc_enfusion_mcp.game import addons
+from gdc_enfusion_mcp.tools import validate
+from gdc_enfusion_mcp.workbench import local
 
 
 @pytest.fixture

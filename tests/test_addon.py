@@ -7,9 +7,9 @@ from mcp.client import Client
 from mcp.server.mcpserver.exceptions import ToolError
 
 from builders import build_pak, build_rdb, write_addon
-from enfusion_mcp.game import addons
-from enfusion_mcp.server import create_server
-from enfusion_mcp.tools import addon
+from gdc_enfusion_mcp.game import addons
+from gdc_enfusion_mcp.server import create_server
+from gdc_enfusion_mcp.tools import addon
 
 GAME = 'GameProject {\n ID "ArmaReforger"\n GUID "58D0FB3206B6F859"\n}\n'
 URAL = "Prefabs/Vehicles/Wheeled/Ural4320/Ural4320.et"

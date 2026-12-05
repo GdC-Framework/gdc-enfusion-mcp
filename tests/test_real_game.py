@@ -2,9 +2,9 @@
 
 import pytest
 
-from enfusion_mcp import config
-from enfusion_mcp.game import data
-from enfusion_mcp.tools import game as tools
+from gdc_enfusion_mcp import config
+from gdc_enfusion_mcp.game import data
+from gdc_enfusion_mcp.tools import game as tools
 
 ROOT = config.game_path()
 pytestmark = pytest.mark.skipif(not (ROOT / "addons").is_dir(), reason="Arma Reforger not installed")

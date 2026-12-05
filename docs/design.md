@@ -4,9 +4,9 @@ For contributors: why the server is built the way it is. The working rules for t
 
 ## Origin
 
-enfusion-py started as a Python port of the TypeScript server [enfusion-mcp](https://github.com/Articulated7/enfusion-mcp), no longer maintained by its author. The port was done in November 2026, block by block (game files, wiki, API, Workbench, projects), each block being compared with the original server on the real game data before replacing its tools. Python scripts already proven on the Zimnitrita terrain (reading `.pak` files, `.edds` files, paint masks, painting a disc) were integrated afterwards.
+gdc-enfusion-mcp started as a Python port of the TypeScript server [enfusion-mcp](https://github.com/Articulated7/enfusion-mcp), no longer maintained by its author. The port was done in November 2026, block by block (game files, wiki, API, Workbench, projects), each block being compared with the original server on the real game data before replacing its tools. Python scripts already proven on the Zimnitrita terrain (reading `.pak` files, `.edds` files, paint masks, painting a disc) were integrated afterwards.
 
-The port fixed many errors of the original server (see below). Since then, enfusion-py has been greatly extended (terrain, textures, downloaded mods, logs, build, Workbench control…) and, above all, built on different rules, those of the next section: it is now a separate project, whose code taken from enfusion-mcp is mostly limited to some Workbench scripts.
+The port fixed many errors of the original server (see below). Since then, gdc-enfusion-mcp has been greatly extended (terrain, textures, downloaded mods, logs, build, Workbench control…) and, above all, built on different rules, those of the next section: it is now a separate project, whose code taken from enfusion-mcp is mostly limited to some Workbench scripts.
 
 The original motive: the format of the `.pak` files and of `resourceDatabase.rdb` had been rediscovered three times in a month, in three different projects, because the AI's memory is stored per project. An MCP server registered for the user is available in every project: it is the right place for this shared knowledge.
 
@@ -51,4 +51,4 @@ The original motive: the format of the `.pak` files and of `resourceDatabase.rdb
 
 - Official MCP SDK, `mcp` package 2.x. In v2, `FastMCP` is called `MCPServer` (`from mcp.server.mcpserver import MCPServer`). Stdio transport.
 - Python 3.12. Dependencies: `lxml` (Doxygen documentation, wiki), `Pillow` (textures), `numpy` (terrain).
-- Code: `src/enfusion_mcp/formats/` (file formats), `game/` (game and mods), `workbench/` (Net API, Enforce scripts), `tools/` (one module per tool family), `server.py` (`create_server()`).
+- Code: `src/gdc_enfusion_mcp/formats/` (file formats), `game/` (game and mods), `workbench/` (Net API, Enforce scripts), `tools/` (one module per tool family), `server.py` (`create_server()`).

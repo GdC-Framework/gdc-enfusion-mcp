@@ -5,9 +5,9 @@ from mcp.client import Client
 from mcp.server.mcpserver.exceptions import ToolError
 
 from builders import write_addon
-from enfusion_mcp.game import data
-from enfusion_mcp.server import create_server
-from enfusion_mcp.tools import game as tools
+from gdc_enfusion_mcp.game import data
+from gdc_enfusion_mcp.server import create_server
+from gdc_enfusion_mcp.tools import game as tools
 
 CORE = 'GameProject {\n ID "core"\n GUID "5614BBCCBB55ED1C"\n}\n'
 DATA = ('GameProject {\n ID "ArmaReforger"\n GUID "58D0FB3206B6F859"\n'

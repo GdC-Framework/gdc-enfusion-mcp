@@ -6,7 +6,6 @@ Many ideas come from work on the mods and missions of the Grèce de canards (GDC
 
 ## Publication
 
-- Replace `<organisation>` in the README (both languages) with the publishing GitHub account.
 - First public version (0.1.0): CHANGELOG, tag, installation test with `uv tool install git+…` on a clean machine.
 - **Claude Code plugin**: preconfigured server (`.mcp.json`) and *skills* saying when and how to chain the tools (preparing the Workbench, painting a terrain then going over it with the brush, removing the scripts before publishing…). It is the only form that also carries usage instructions. Models: the plugins of MyckaelAutier and maxionice (see the [survey](docs/mcp-servers-survey.md)).
 - Possibly a Claude Desktop extension (`.mcpb`), double-click install, for mission makers who do not use Claude Code. First check that the format accepts a Python server launched by `uv`.

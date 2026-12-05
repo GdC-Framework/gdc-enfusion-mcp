@@ -2,11 +2,11 @@
 
 *Survey from November 2026. Figures (stars, commits, tools) are as of that date.*
 
-This document places enfusion-py among the other MCP servers published for Arma Reforger, and says what it owes them or borrows from them as ideas.
+This document places gdc-enfusion-mcp among the other MCP servers published for Arma Reforger, and says what it owes them or borrows from them as ideas.
 
 ## The enfusion-mcp family (TypeScript / Node.js)
 
-Lineage: `Articulated7/enfusion-mcp` → `steffenbk/enfusion-mcp-BK` → forks. enfusion-py started as a Python port of enfusion-mcp, before going its own way (see [design.md](design.md) and [LICENSING.md](../LICENSING.md)).
+Lineage: `Articulated7/enfusion-mcp` → `steffenbk/enfusion-mcp-BK` → forks. gdc-enfusion-mcp started as a Python port of enfusion-mcp, before going its own way (see [design.md](design.md) and [LICENSING.md](../LICENSING.md)).
 
 | Repository | Role | Notes (November 2026) |
 |---|---|---|
@@ -26,9 +26,9 @@ Lineage: `Articulated7/enfusion-mcp` → `steffenbk/enfusion-mcp-BK` → forks. 
 
 None was written in Python.
 
-## What enfusion-py takes from them
+## What gdc-enfusion-mcp takes from them
 
-- **API and wiki data are not redistributed.** The enfusion-mcp family ships its data in the repository (`data/`: API index, wiki). Like maxionice and s0wingseason, enfusion-py has each user generate it, from the documentation installed with the Arma Reforger Tools (`enfusion-py-api-scrape`) and from a wiki export (`enfusion-py-wiki-convert`).
+- **API and wiki data are not redistributed.** The enfusion-mcp family ships its data in the repository (`data/`: API index, wiki). Like maxionice and s0wingseason, gdc-enfusion-mcp has each user generate it, from the documentation installed with the Arma Reforger Tools (`gdc-enfusion-mcp-api-scrape`) and from a wiki export (`gdc-enfusion-mcp-wiki-convert`).
 - **Basic services only**, rather than tools that create a complete mod: each tool does one verifiable operation.
 - **The write safeguards** of SyykoNT and maxionice: backup before writing, refusal to write into installation folders, Workbench never killed.
 - **Distribution as a Claude Code plugin**, after MyckaelAutier and maxionice: preconfigured server, and *skills* explaining how to chain the tools.

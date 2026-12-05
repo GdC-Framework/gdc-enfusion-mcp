@@ -2,10 +2,10 @@ import json
 
 import pytest
 
-from enfusion_mcp.formats import enfusion_text as et
-from enfusion_mcp.game import addons
-from enfusion_mcp.tools import mod
-from enfusion_mcp.workbench import local
+from gdc_enfusion_mcp.formats import enfusion_text as et
+from gdc_enfusion_mcp.game import addons
+from gdc_enfusion_mcp.tools import mod
+from gdc_enfusion_mcp.workbench import local
 
 LAYER = r'''GenericWorldEntity world {
  BSP 255 0 0 1

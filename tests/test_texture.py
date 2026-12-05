@@ -7,9 +7,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from PIL import Image
 
 from builders import build_edds, lz4_literals, write_addon
-from enfusion_mcp.formats import edds
-from enfusion_mcp.tools import texture
-from enfusion_mcp.workbench import local
+from gdc_enfusion_mcp.formats import edds
+from gdc_enfusion_mcp.tools import texture
+from gdc_enfusion_mcp.workbench import local
 
 GAME = 'GameProject {\n ID "ArmaReforger"\n GUID "58D0FB3206B6F859"\n}\n'
 RGBA = bytes([255, 0, 0, 255]) * 16  # 4x4 red

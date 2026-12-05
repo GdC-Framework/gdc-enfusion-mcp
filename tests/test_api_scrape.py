@@ -1,4 +1,4 @@
-from enfusion_mcp import api_scrape as s
+from gdc_enfusion_mcp import api_scrape as s
 
 CLASS_PAGE = """<html><body>
 <div class="headertitle"><div class="title">SCR_Thing Interface Reference<div class="ingroups"><a class="el">Gameplay</a></div></div></div>

@@ -13,7 +13,7 @@ python -m venv .venv
 To make the MCP client use the version under development, declare the server with the environment's Python:
 
 ```bash
-claude mcp add --scope user enfusion-py -- <repository>/.venv/Scripts/python.exe -m enfusion_mcp
+claude mcp add --scope user gdc-enfusion-mcp -- <repository>/.venv/Scripts/python.exe -m gdc_enfusion_mcp
 ```
 
 A code change only takes effect when the server restarts (in Claude Code: `/mcp`, reconnect).
@@ -39,7 +39,7 @@ Only `addon.gproj` is tracked by git (and, later, test worlds and prefabs). The 
 ## After a game or Tools update
 
 1. `pytest`.
-2. `enfusion-py-api-scrape --dry-run <file>`, to compare with the current data; if there are differences, `enfusion-py-api-scrape`.
+2. `gdc-enfusion-mcp-api-scrape --dry-run <file>`, to compare with the current data; if there are differences, `gdc-enfusion-mcp-api-scrape`.
 3. Try `terrain_info` (Arland), `texture_info` and `game_browse` on the game data.
 4. Install the scripts in `workbench-project/`, launch the Workbench, and check that the `WorkbenchGame` module compiles with no error or warning coming from our scripts.
 5. Note the verified version in the [CHANGELOG](../CHANGELOG.md) if anything changed.
@@ -58,4 +58,4 @@ See [data.md](data.md). To do from time to time: the BI wiki changes without fol
 
 ## Debug scripts
 
-`src/enfusion_mcp/workbench/debug/` contains Enforce scripts that `wb_handlers_install` does not install. Read their [README](../src/enfusion_mcp/workbench/debug/README.md) before any use.
+`src/gdc_enfusion_mcp/workbench/debug/` contains Enforce scripts that `wb_handlers_install` does not install. Read their [README](../src/gdc_enfusion_mcp/workbench/debug/README.md) before any use.

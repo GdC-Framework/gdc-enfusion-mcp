@@ -8,9 +8,9 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 from builders import build_edds, build_terr, build_ttile
-from enfusion_mcp.formats import edds, shape as sh, terrain as tf
-from enfusion_mcp.tools import terrain_paint as tp
-from enfusion_mcp.workbench import local
+from gdc_enfusion_mcp.formats import edds, shape as sh, terrain as tf
+from gdc_enfusion_mcp.tools import terrain_paint as tp
+from gdc_enfusion_mcp.workbench import local
 from test_terrain import MATS, TERR, r32_mask, rgba_mask
 
 D = "World/T/Terrain"

@@ -4,8 +4,8 @@ import pytest
 from mcp.client import Client
 from mcp.server.mcpserver.exceptions import ToolError
 
-from enfusion_mcp.server import create_server
-from enfusion_mcp.tools import logs
+from gdc_enfusion_mcp.server import create_server
+from gdc_enfusion_mcp.tools import logs
 
 LOG = """---------------------------------------------
 Log C:\\logs\\console.log started at 2026-11-07 16:43:01 (2026-11-07 15:43:01 UTC)

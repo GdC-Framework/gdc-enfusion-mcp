@@ -4,9 +4,9 @@ import pytest
 from mcp.client import Client
 from mcp.server.mcpserver.exceptions import ToolError
 
-from enfusion_mcp import config
-from enfusion_mcp.server import create_server
-from enfusion_mcp.tools import wiki
+from gdc_enfusion_mcp import config
+from gdc_enfusion_mcp.server import create_server
+from gdc_enfusion_mcp.tools import wiki
 
 PAGES = [
     {"title": "Replication", "source": "bistudio-wiki", "content": "Rpl basics. replication " * 10,
@@ -91,5 +91,5 @@ def test_search_exact_title_first():
 
 
 def test_missing_wiki_data_says_how_to_generate(tmp_path):
-    with pytest.raises(ToolError, match="enfusion-py-wiki-convert"):
+    with pytest.raises(ToolError, match="gdc-enfusion-mcp-wiki-convert"):
         wiki.load(str(tmp_path / "wiki" / "pages.json"))

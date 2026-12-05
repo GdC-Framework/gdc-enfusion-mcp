@@ -2,8 +2,8 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 from fake_workbench import FakeWorkbench
-from enfusion_mcp.tools import wb_read
-from enfusion_mcp.workbench.client import _clean
+from gdc_enfusion_mcp.tools import wb_read
+from gdc_enfusion_mcp.workbench.client import _clean
 
 ENTITIES = [{"name": "world", "className": "GenericWorldEntity", "position": "0 0 0"},
             {"name": "Lighting", "className": "GenericWorldLightEntity", "position": "0 0 0"}]

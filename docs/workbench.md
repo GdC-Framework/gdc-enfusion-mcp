@@ -1,6 +1,6 @@
 # The Workbench and its Net API
 
-What the project learned while driving the Arma Reforger 1.9 Workbench (Arma Reforger Tools). Code: `src/enfusion_mcp/workbench/` (client, local side, Enforce scripts) and `src/enfusion_mcp/tools/wb_*.py`.
+What the project learned while driving the Arma Reforger 1.9 Workbench (Arma Reforger Tools). Code: `src/gdc_enfusion_mcp/workbench/` (client, local side, Enforce scripts) and `src/gdc_enfusion_mcp/tools/wb_*.py`.
 
 ## Setup
 
@@ -11,7 +11,7 @@ What the project learned while driving the Arma Reforger 1.9 Workbench (Arma Ref
 
 ## The GDC_EnfusionMCP scripts
 
-- The Net API only exposes functions defined by loaded Enforce scripts. Ours (`src/enfusion_mcp/workbench/handlers/*.c`, 19 scripts) are copied into `<mod>/Scripts/WorkbenchGame/GDC_EnfusionMCP/` by `wb_handlers_install`.
+- The Net API only exposes functions defined by loaded Enforce scripts. Ours (`src/gdc_enfusion_mcp/workbench/handlers/*.c`, 19 scripts) are copied into `<mod>/Scripts/WorkbenchGame/GDC_EnfusionMCP/` by `wb_handlers_install`.
 - They must be compiled **in the open project**: they compile when the project opens. A first installation therefore requires (re)launching the Workbench; an update can then be loaded with `wb_reload(scripts="workbench")`.
 - Classes, files and Net API functions are prefixed `GDC_EMCP_WB_…`, to avoid collisions with other tools. Console messages carry the `[GDC_EnfusionMCP]` tag.
 - **To be removed before any publication of the mod** (`wb_handlers_remove`): once published, they would be active in the Workbench of anyone opening the mod. `mod_validate` reports them as an error, and `mod_build` refuses to build. The old `Scripts/WorkbenchGame/EnfusionMCP/` folder (scripts of the TypeScript server) is recognised the same way.
@@ -72,7 +72,7 @@ Any question asked by the Workbench blocks the Net API until a human answers:
 
 - `Workbench.Exit(int)` exists in the API, but nothing says it offers to save.
 - `wb_close` sends `WM_CLOSE` to the main window, like its cross: the Workbench then asks to save. The main window is the only visible window (title "Enfusion Workbench - <project title>"), or the only one whose title contains "Workbench" or "Resource Manager".
-- `wb_close` only closes a Workbench launched by `wb_launch`: launches are recorded in `%LOCALAPPDATA%\enfusion-py\launched_workbench.json`, to survive a server restart.
+- `wb_close` only closes a Workbench launched by `wb_launch`: launches are recorded in `%LOCALAPPDATA%\gdc-enfusion-mcp\launched_workbench.json`, to survive a server restart.
 - Every normal shutdown ends with a `==== Resource leaks ====` block of `(E)` lines in the log: it is a report, not errors (`log_summary` and `mod_build` do not count them).
 
 ## Workbench from the command line
@@ -84,4 +84,4 @@ Any question asked by the Workbench blocks the Net API until a human answers:
 
 ## Debug script `GDC_EMCP_WB_ExecuteAction`
 
-It triggers any menu action by its path (`Plugins,Settings,Reload WB Scripts`). It is **not installed** by `wb_handlers_install`: see [src/enfusion_mcp/workbench/debug/README.md](../src/enfusion_mcp/workbench/debug/README.md) and the confirmation rule in [CLAUDE.md](../CLAUDE.md).
+It triggers any menu action by its path (`Plugins,Settings,Reload WB Scripts`). It is **not installed** by `wb_handlers_install`: see [src/gdc_enfusion_mcp/workbench/debug/README.md](../src/gdc_enfusion_mcp/workbench/debug/README.md) and the confirmation rule in [CLAUDE.md](../CLAUDE.md).

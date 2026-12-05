@@ -1,6 +1,6 @@
 import json
 
-from enfusion_mcp import wiki_convert as wc
+from gdc_enfusion_mcp import wiki_convert as wc
 
 
 def test_headings_are_not_numbered_lists():

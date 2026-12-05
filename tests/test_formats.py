@@ -1,7 +1,7 @@
 import pytest
 
 from builders import build_pak, build_rdb
-from enfusion_mcp.formats import pak, rdb
+from gdc_enfusion_mcp.formats import pak, rdb
 
 
 def test_pak_index_and_read(tmp_path):

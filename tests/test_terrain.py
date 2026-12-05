@@ -12,9 +12,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from PIL import Image
 
 from builders import build_edds, build_iff, build_terr, build_ttile
-from enfusion_mcp.formats import terrain as tf
-from enfusion_mcp.tools import terrain
-from enfusion_mcp.workbench import local
+from gdc_enfusion_mcp.formats import terrain as tf
+from gdc_enfusion_mcp.tools import terrain
+from gdc_enfusion_mcp.workbench import local
 
 MATS = ["{0000000000000001}T/Grass.emat", "{0000000000000002}T/Dirt.emat",
         "{0000000000000003}T/Asphalt.emat", "{0000000000000004}T/Rock.emat"]

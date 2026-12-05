@@ -4,14 +4,14 @@ The `api_search`, `api_class`, `component_search`, `wiki_search` and `wiki_read`
 
 ## Location
 
-`%LOCALAPPDATA%\enfusion-py\data\` by default (`ENFUSION_DATA_DIR` variable for another folder):
+`%LOCALAPPDATA%\gdc-enfusion-mcp\data\` by default (`ENFUSION_DATA_DIR` variable for another folder):
 
 - `api/`: `enfusion-classes.json`, `arma-classes.json`, `hierarchy.json`, `groups.json`, `enums.json`;
 - `wiki/`: `pages.json` (BI wiki pages and engine documentation pages), and the original `export.xml` if kept.
 
-Each command backs up the files it replaces (`%LOCALAPPDATA%\enfusion-py\backups\`).
+Each command backs up the files it replaces (`%LOCALAPPDATA%\gdc-enfusion-mcp\backups\`).
 
-## Enforce API: `enfusion-py-api-scrape`
+## Enforce API: `gdc-enfusion-mcp-api-scrape`
 
 It reads:
 
@@ -29,7 +29,7 @@ Defects of the original TypeScript scraper, fixed here:
 - detailed descriptions matched by anchor, `D:/jenkins/…` paths removed;
 - 4 names exist both in the engine and in the game (`RplComponent`, `RplComponentClass`, `GraphNode`, `ServerInfo`): the two entries complement each other, and `api_class` shows both.
 
-## BI wiki: `enfusion-py-wiki-convert <export.xml>`
+## BI wiki: `gdc-enfusion-mcp-wiki-convert <export.xml>`
 
 ### Why a manual export
 
@@ -40,13 +40,13 @@ The `community.bistudio.com` site blocks automated access: the pages and the con
 1. Open `https://community.bistudio.com/wiki?title=Special:AllPages&namespace=5050&hideredirects=1` (the whole `Arma Reforger:` namespace, no. 5050) and save the page as HTML (then the following ones, if there is a "Next page").
 2. Extract the list of full titles, one per line (`titles.txt`). Claude can do this from the saved HTML pages.
 3. On `https://community.bistudio.com/wiki/Special:Export`, paste `titles.txt`, tick *current revision only* and *Save as file*, **untick** *Include templates*.
-4. Run `enfusion-py-wiki-convert <export.xml>`. It backs up the old `pages.json` and replaces the BI wiki pages, keeping the engine documentation ones.
+4. Run `gdc-enfusion-mcp-wiki-convert <export.xml>`. It backs up the old `pages.json` and replaces the BI wiki pages, keeping the engine documentation ones.
 
 Order of magnitude (November 2026): about 265 pages, three empty ones dropped.
 
 ### Markup conversion
 
-`src/enfusion_mcp/wiki_convert.py` produces text close to Markdown. What to know to evolve it:
+`src/gdc_enfusion_mcp/wiki_convert.py` produces text close to Markdown. What to know to evolve it:
 
 - lists are processed **before** headings (`== x ==` → `## x`), otherwise the numbered-list rule catches the headings;
 - **templates** are parsed with their nesting and converted according to their meaning: `{{Controls|Ctrl|O}}` → `Ctrl+O`, `{{GVI|armaR|1.6.0}}` → `(since 1.6.0)`, `{{hl}}` → `` `x` ``, `{{Feature}}` → **Note:**, `{{Icon|checked}}` → ✔… An unclosed template (wiki error) stops at the end of its paragraph;
