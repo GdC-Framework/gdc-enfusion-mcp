@@ -1,7 +1,7 @@
-"""Block 4 (part 1): Workbench management — status, recent projects, handler scripts, launch.
+"""Block 4 (part 1): Workbench management — status, recent projects, handler scripts, launch, close.
 
-None of these tools closes or restarts Workbench: unsaved work would be lost.
-When a restart is needed, the tool says so and the user does it.
+wb_close only closes a Workbench started by wb_launch, and only the way its close button does
+(WM_CLOSE): Workbench itself asks to save unsaved changes. It never kills a process.
 """
 
 from __future__ import annotations
@@ -123,7 +123,7 @@ def launch(gproj_path: str, wait_seconds: int = 90) -> str:
     procs = local.running_processes()
     if procs:
         raise ToolError("Workbench is already running (" + ", ".join(f"pid {i}" for _, i in procs) + "). "
-                        "This tool never closes it; use wb_status, or close it yourself first.")
+                        "Close it first (wb_close if wb_launch started it, otherwise yourself).")
     handlers = local.handlers_state(gproj.parent)
     pid = local.launch(gproj, config.game_path())
     api, deadline, p = net_api(), time.monotonic() + wait_seconds, {}
@@ -144,6 +144,57 @@ def launch(gproj_path: str, wait_seconds: int = 90) -> str:
                      "in the Workbench console, then wb_status."))
     if handlers != "absent":
         lines.append(PUBLISH_WARNING)
+    return "\n".join(lines)
+
+
+# Title words of Workbench's main window (the module windows and dialogs are its other windows).
+MAIN_WINDOW_WORDS = ("workbench", "resource manager")
+
+
+def main_window(windows: list[tuple[int, str]]) -> tuple[int, str] | None:
+    if len(windows) == 1:
+        return windows[0]
+    named = [w for w in windows if any(k in w[1].lower() for k in MAIN_WINDOW_WORDS)]
+    return named[0] if len(named) == 1 else None
+
+
+def close(wait_seconds: int = 60) -> str:
+    procs = local.running_processes()
+    if not procs:
+        return "Workbench is not running."
+    ours = local.launched()
+    foreign = [p for _, p in procs if p not in ours]
+    if foreign:
+        raise ToolError("Workbench " + ", ".join(f"pid {p}" for p in foreign) + " was not started by wb_launch: "
+                        "this tool does not close it. Close it yourself.")
+    p = probe(net_api())
+    mode = p["mode"] if p["handlers"] else ""
+    lines = []
+    for _, pid in procs:
+        windows = local.top_windows(pid)
+        target = main_window(windows)
+        if target is None:
+            raise ToolError(f"Cannot tell Workbench's main window (pid {pid}) among: "
+                            + "; ".join(repr(t) for _, t in windows) + ". Nothing was closed: close it yourself.")
+        local.request_close(target[0])
+        lines.append(f"Asked Workbench (pid {pid}, window {target[1]!r}) to close, as its close button does.")
+    deadline = time.monotonic() + wait_seconds
+    left = procs
+    while time.monotonic() < deadline:
+        time.sleep(1)
+        left = local.running_processes()
+        if not left:
+            break
+    for _, pid in procs:
+        if pid not in {q for _, q in left}:
+            local.forget_launch(pid)
+    if not left:
+        lines.append("Workbench has closed.")
+    else:
+        lines.append(f"Still running after {wait_seconds} s: Workbench is probably asking whether to save "
+                     "changes, or another dialog is open. Answer it in Workbench; nothing was forced.")
+        if mode and mode != "no_world":
+            lines.append(f"A world was open (mode: {mode}).")
     return "\n".join(lines)
 
 
@@ -186,5 +237,14 @@ def register(server: MCPServer) -> None:
         wait_seconds: Annotated[int, Field(ge=0, le=300, description="How long to wait for the Net API.")] = 90,
     ) -> str:
         """Start Workbench on one project and wait for its Net API. Refuses if Workbench is already
-        running (it never closes or restarts it). Does not install the handler scripts."""
+        running. Does not install the handler scripts."""
         return launch(gproj_path, wait_seconds)
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False))
+    def wb_close(
+        wait_seconds: Annotated[int, Field(ge=5, le=300, description="How long to wait for Workbench to exit.")] = 60,
+    ) -> str:
+        """Close a Workbench that wb_launch started, as its close button does: Workbench itself asks to save
+        unsaved changes, and the tool never kills it. Refuses a Workbench started otherwise (by the user).
+        Say so when closing it."""
+        return close(wait_seconds)

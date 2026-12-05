@@ -8,6 +8,7 @@ project Workbench has open, so they are copied into
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -144,4 +145,71 @@ def launch(gproj: Path, game_dir: Path) -> int:
     proc = subprocess.Popen([str(exe), "-gproj", str(gproj)], cwd=str(game_dir) if game_dir.is_dir() else None,
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             creationflags=flags, close_fds=True)
+    record_launch(proc.pid, gproj)
     return proc.pid
+
+
+# Workbench instances started by wb_launch, kept on disk so that wb_close still knows them after a
+# server restart. Only these may be closed by wb_close.
+def launch_record_path() -> Path:
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
+    return Path(base) / "enfusion-py" / "launched_workbench.json"
+
+
+def launched() -> dict[int, str]:
+    """pid -> .gproj of the Workbench instances started by wb_launch (stale pids included)."""
+    try:
+        data = json.loads(launch_record_path().read_text(encoding="utf-8"))
+        return {int(k): str(v) for k, v in data.items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def _save_launched(data: dict[int, str]) -> None:
+    path = launch_record_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({str(k): v for k, v in data.items()}, indent=1), encoding="utf-8")
+
+
+def record_launch(pid: int, gproj: Path) -> None:
+    running = {p for _, p in running_processes()}
+    data = {k: v for k, v in launched().items() if k in running}  # drop the pids of closed instances
+    data[pid] = str(gproj)
+    _save_launched(data)
+
+
+def forget_launch(pid: int) -> None:
+    data = launched()
+    if data.pop(pid, None) is not None:
+        _save_launched(data)
+
+
+def top_windows(pid: int) -> list[tuple[int, str]]:
+    """(handle, title) of the visible, unowned top-level windows of a process (Windows only)."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetWindow.restype = wintypes.HWND
+    found: list[tuple[int, str]] = []
+    proc_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def visit(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(hwnd) and not user32.GetWindow(hwnd, 4):  # GW_OWNER
+            buf = ctypes.create_unicode_buffer(512)
+            user32.GetWindowTextW(hwnd, buf, 512)
+            found.append((int(hwnd), buf.value))
+        return True
+
+    user32.EnumWindows(proc_type(visit), 0)
+    return found
+
+
+def request_close(hwnd: int) -> bool:
+    """Post WM_CLOSE to a window: the same request as its close button. The application decides (it may ask
+    to save changes); nothing is forced."""
+    import ctypes
+
+    return bool(ctypes.WinDLL("user32").PostMessageW(hwnd, 0x0010, 0, 0))  # WM_CLOSE
