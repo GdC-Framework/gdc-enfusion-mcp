@@ -1,8 +1,8 @@
 # Enfusion-py, serveur MCP pour GDC et création de terrains
 
-*Arma Reforger 1.9 · Workbench 1.9.0.37 · novembre 2026*
+*Arma Reforger 1.9 · Workbench 1.9.0.42 · décembre 2026*
 
-Un serveur MCP en Python pour travailler sur Arma Reforger avec Claude (ou une autre IA, mais pas encore de plugin pour le moment).
+Un serveur MCP en Python pour travailler sur Arma Reforger avec Claude, ou avec tout autre client MCP. 61 outils.
 
 ## Principes
 
@@ -12,16 +12,16 @@ Un serveur MCP en Python pour travailler sur Arma Reforger avec Claude (ou une a
 - **Des descriptions exactes** : c'est d'après elles que Claude choisit l'outil.
 - **Lecture et écriture séparées**, un outil par domaine.
 - **Sauvegarde avant toute écriture**, hors du mod (`%LOCALAPPDATA%/enfusion-py/backups/<horodatage>_<action>/`). Une sauvegarde dans le mod serait compilée ou publiée avec lui.
-- **Ne jamais lancer, relancer ni tuer le Workbench de soi-même.** Le serveur d'origine tuait le Workbench (`taskkill /F`) quand ses scripts n'étaient pas chargés : un travail non sauvegardé était perdu.
+- **Ne jamais tuer le Workbench.** Le serveur d'origine le tuait (`taskkill /F`) quand ses scripts n'étaient pas chargés : un travail non sauvegardé était perdu. Ici, `wb_launch` ne le lance qu'à la demande de l'utilisateur, et `wb_close` ne ferme qu'un Workbench lancé par `wb_launch`, comme la croix de sa fenêtre : c'est le Workbench qui demande d'enregistrer.
 - **Ne pas redistribuer de contenu scrapé** : les données du wiki et de l'API se génèrent localement, à partir de la doc installée avec les Tools.
 - **Vérifier sur les données réelles** avant de se fier à une limite chiffrée, y compris celles du wiki officiel.
 
 ## Pile technique
 
-- SDK MCP officiel, paquet `mcp` 2.3. Dans la v2, `FastMCP` s'appelle `MCPServer` (`from mcp.server.mcpserver import MCPServer`). Transport stdio, lancement par `python -m enfusion_mcp`.
+- SDK MCP officiel, paquet `mcp` 2.3. Dans la v2, `FastMCP` s'appelle `MCPServer` (`from mcp.server.mcpserver import MCPServer`). Transport stdio, lancement par `enfusion-mcp-py` (ou `python -m enfusion_mcp`).
 - Python 3.12 en environnement virtuel, paquet installé en mode éditable (`pip install -e ".[dev]"`). Dépendances ajoutées en route : Pillow (textures), numpy (terrain).
-- Tests `pytest` avec le client en mémoire du SDK (`mcp.client.Client(create_server())`) et `anyio`. Un faux serveur Net API sert aux outils Workbench. 114 tests à la vérification 1.9.
-- Enregistrement pour l'utilisateur, donc dans tous les projets. Claude ne peut pas modifier sa propre configuration : c'est l'utilisateur qui le fait.
+- Tests `pytest` avec le client en mémoire du SDK (`mcp.client.Client(create_server())`) et `anyio`. Un faux serveur Net API sert aux outils Workbench. 122 tests.
+- Enregistrement pour l'utilisateur, donc dans tous les projets. Claude ne peut pas modifier sa propre configuration : c'est l'utilisateur qui le fait. L'installation est décrite dans le [README](../README.md).
 
 ```
 claude mcp add --scope user enfusion-py -- <venv>/Scripts/python.exe -m enfusion_mcp
@@ -36,8 +36,8 @@ claude mcp add --scope user enfusion-py -- <venv>/Scripts/python.exe -m enfusion
 | Projets locaux | `project_browse`, `project_read`, `project_write`, `project_resource` | Projet désigné par l'ID de son `.gproj`. Écriture avec sauvegarde, rien n'est écrit si le contenu est identique. |
 | Textures | `texture_info`, `texture_export` | Un mip en PNG, pour le regarder. |
 | Terrain | `terrain_info`, `terrain_height`, `terrain_surface`, `terrain_surface_map`, `terrain_paint_shape`, `world_link` | `world_link` donne un lien `enfusion://` qui ouvre le World Editor au-dessus d'un point. |
-| Wiki et API | `wiki_search`, `wiki_read`, `api_search`, `api_class`, `component_search` | Recherche et lecture séparées. 805 enums extraites des scripts du jeu. |
-| Workbench | 30 outils `wb_*` | Gestion (statut, lancement, installation des scripts), lecture, écriture. Voir plus bas. |
+| Wiki et API | `wiki_search`, `wiki_read`, `api_search`, `api_class`, `component_search` | Recherche et lecture séparées. 808 enums extraites des scripts du jeu. Données générées chez l'utilisateur. |
+| Workbench | 32 outils `wb_*` | Gestion (statut, lancement, fermeture, installation des scripts), lecture, écriture. Voir plus bas. |
 | Mod et logs | `mod_validate`, `mod_build`, `workshop_info`, `server_config`, `log_summary` | Contrôles de mod en 6 familles. Résumé d'un `console.log` avec chronologie et erreurs regroupées. |
 
 ## Workbench et Net API
@@ -55,9 +55,9 @@ claude mcp add --scope user enfusion-py -- <venv>/Scripts/python.exe -m enfusion
 
 ## Données du wiki et de l'API
 
-- **API** : un scraper lit la doc Doxygen installée avec les Tools (`Workbench/docs`), en 27 s. Les enums sont extraites des scripts `.c` du jeu, que la doc publique ne définit pas. À relancer après chaque mise à jour du jeu.
-- **Wiki** : le site bloque les accès automatiques (défi Cloudflare, 403), y compris l'API MediaWiki. Le rafraîchissement se fait à la main : liste des pages de l'espace de noms `Arma Reforger:` (5050) enregistrée depuis le navigateur, puis *Special:Export*, puis conversion en Python.
+- **API** : `enfusion-py-api-scrape` lit la doc Doxygen installée avec les Tools (`Workbench/docs`), en quelques minutes. Les enums sont extraites des scripts `.c` du jeu, que la doc publique ne définit pas. À relancer après chaque mise à jour du jeu. Les données vont dans `%LOCALAPPDATA%/enfusion-py/data`.
+- **Wiki** : le site bloque les accès automatiques (défi Cloudflare, 403), y compris l'API MediaWiki. Le rafraîchissement se fait à la main : liste des pages de l'espace de noms `Arma Reforger:` (5050) enregistrée depuis le navigateur, puis *Special:Export*, puis conversion avec `enfusion-py-wiki-convert`.
 - La conversion du balisage wiki demande un vrai analyseur : modèles imbriqués (raccourcis clavier, versions), code protégé (sinon `array<string>` devient `array`), tableaux en Markdown.
 
 
-*Résumé du plan du projet enfusion-py, état au 11 novembre 2026.*
+*Résumé du plan du projet enfusion-py, état au 5 décembre 2026.*

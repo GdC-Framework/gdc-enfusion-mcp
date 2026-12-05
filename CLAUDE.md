@@ -1,6 +1,6 @@
 # enfusion-mcp-py
 
-Serveur MCP en Python pour Arma Reforger / Enfusion. Il a remplacé l'ancien serveur TypeScript `enfusion-mcp`, dont l'auteur ne maintient plus le projet d'origine. Le portage est terminé et le dépôt TS a été supprimé le 07/11/2026 (historique conservé, voir PLAN.md).
+Serveur MCP en Python pour Arma Reforger / Enfusion, portage du serveur TypeScript [`enfusion-mcp`](https://github.com/Articulated7/enfusion-mcp), dont l'auteur ne maintient plus le projet. Ces consignes s'adressent à Claude quand il travaille sur ce dépôt. Installation et usage : [README.md](README.md).
 
 **Avant toute chose, lire [PLAN.md](PLAN.md)** : objectifs, périmètre, démarche, formats déjà décodés et état d'avancement.
 

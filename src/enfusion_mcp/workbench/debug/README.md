@@ -1,5 +1,7 @@
 # Scripts de mise au point (non installés)
 
+> **Attention.** `GDC_EMCP_WB_ExecuteAction` peut déclencher **n'importe quel menu** du Workbench, y compris supprimer ou enregistrer. Le Workbench ne demande aucune confirmation. Ne l'installez que pour une mise au point ponctuelle, sur un mod de test, et retirez-le ensuite.
+
 Les scripts de ce dossier **ne sont pas** copiés par `wb_handlers_install`, qui ne prend que ceux de `../handlers/`. Ils servent ponctuellement à la mise au point du serveur, jamais en usage courant.
 
 ## `GDC_EMCP_WB_ExecuteAction.c`
@@ -8,7 +10,7 @@ Il déclenche une action de menu du World Editor, désignée par son chemin, par
 
 Il peut déclencher **n'importe quel** menu (tout sélectionner, supprimer, enregistrer…). C'est pourquoi l'outil `wb_execute_action` n'a pas été porté, et que ce script n'est pas installé avec les autres.
 
-**La protection est côté IA.** Avant chaque appel, Claude doit écrire un avertissement explicite, qui dit qu'il s'apprête à utiliser cette fonction, quel menu exact il va déclencher, pourquoi, et ce que ce menu peut modifier. Il doit ensuite demander une confirmation, et n'appeler la fonction qu'après un « oui » explicite de l'utilisateur, pour ce menu-là seulement. Un accord ne vaut ni pour un autre menu, ni pour une série. Cette règle figure dans le `CLAUDE.md` du projet et dans le `CLAUDE.md` global de l'utilisateur.
+**La protection est côté IA.** Avant chaque appel, Claude doit écrire un avertissement explicite, qui dit qu'il s'apprête à utiliser cette fonction, quel menu exact il va déclencher, pourquoi, et ce que ce menu peut modifier. Il doit ensuite demander une confirmation, et n'appeler la fonction qu'après un « oui » explicite de l'utilisateur, pour ce menu-là seulement. Un accord ne vaut ni pour un autre menu, ni pour une série. Cette règle figure dans le [`CLAUDE.md`](../../../../CLAUDE.md) de ce dépôt, qui ne vaut que quand Claude travaille dans ce dépôt. Si vous installez ce script pour l'utiliser depuis un autre projet, ajoutez la même règle aux consignes de votre IA (par exemple votre `CLAUDE.md` global).
 
 Le Workbench, lui, n'arrête rien : il écrit seulement chaque demande et son résultat dans sa console (`[GDC_EnfusionMCP] ExecuteAction requested…`, puis `[GDC_EnfusionMCP] Action executed…`), pour qu'on puisse retrouver ce qui a été déclenché.
 
