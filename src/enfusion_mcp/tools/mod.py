@@ -155,9 +155,11 @@ PLATFORMS = ("PC", "PC_WB", "HEADLESS", "XBOX_ONE", "PS4")
 def build_command(exe: Path, gproj: Path, addon_id: str, platform: str, output: Path, filter_path: str | None) -> list[str]:
     """Command line of a data build (BI docs, "Command line interface (CLI)", module ResourceManager):
     -builddata <Platform> <TargetFolder> [AddonName]; -loadBuiltData loads each built resource and logs its
-    errors; -exitAfterInit makes Workbench exit once the command is done."""
+    errors. Workbench exits by itself when the build is done (BI wiki, Startup Parameters, -buildData).
+    No -exitAfterInit: it stops Workbench right after the "Analyzing files" step, before anything is built
+    (seen on 22/11/2026: only addon.gproj and a 32-byte resourceDatabase.rdb in the output)."""
     cmd = [str(exe), "-gproj", str(gproj), "-wbModule=ResourceManager",
-           "-builddata", platform, str(output), addon_id, "-loadBuiltData", "-exitAfterInit"]
+           "-builddata", platform, str(output), addon_id, "-loadBuiltData"]
     if filter_path:
         cmd += ["-filterPath", filter_path]
     return cmd

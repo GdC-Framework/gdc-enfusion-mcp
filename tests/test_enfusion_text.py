@@ -123,7 +123,7 @@ def test_mod_build_command_and_guards(tmp_path, monkeypatch):
     monkeypatch.setattr(local, "recent_projects", lambda: [proj / "addon.gproj"])
     cmd = mod.build_command(Path("wb.exe"), proj / "addon.gproj", "MyMod", "PC", tmp_path / "out", "Prefabs")
     assert cmd[1:] == ["-gproj", str(proj / "addon.gproj"), "-wbModule=ResourceManager", "-builddata", "PC",
-                       str(tmp_path / "out"), "MyMod", "-loadBuiltData", "-exitAfterInit", "-filterPath", "Prefabs"]
+                       str(tmp_path / "out"), "MyMod", "-loadBuiltData", "-filterPath", "Prefabs"]
     with pytest.raises(Exception, match="mod folder"):
         mod.build("MyMod", str(proj / "out"))
     full = tmp_path / "full"
