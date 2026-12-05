@@ -72,3 +72,17 @@ enum EFlags : int { A = 1 << 0, B = 1 << 1 }
 def test_split_params_keeps_generics():
     assert [p["type"] for p in s.split_params("array<ref Tuple2<int, float>> a, out vector b")] == [
         "array<ref Tuple2<int, float>>", "out vector"]
+
+
+def _no_scrape():
+    raise AssertionError("the scrape must not start")
+
+
+def test_cli_help_and_unknown_options_do_not_scrape(monkeypatch, capsys):
+    import pytest
+    monkeypatch.setattr(s, "scrape", _no_scrape)
+    for argv, code in ((["--help"], 0), (["--bogus"], 2), (["--dry-run"], 2)):
+        with pytest.raises(SystemExit) as exc:
+            s.main(argv)
+        assert exc.value.code == code
+    assert "--dry-run FILE" in capsys.readouterr().out

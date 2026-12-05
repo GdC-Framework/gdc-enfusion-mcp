@@ -15,6 +15,7 @@ array<string> are kept), and the wiki templates are expanded by meaning
 
 from __future__ import annotations
 
+import argparse
 import html
 import json
 import re
@@ -443,11 +444,19 @@ def main(argv: list[str]) -> int:
     from gdc_enfusion_mcp import config
     from gdc_enfusion_mcp.backup import backup
 
-    if not argv:
-        print(__doc__)
-        return 2
-    export = Path(argv[0])
-    out = Path(argv[1]) if len(argv) > 1 else config.data_dir() / "wiki" / "pages.json"
+    default_out = config.data_dir() / "wiki" / "pages.json"
+    parser = argparse.ArgumentParser(
+        prog="gdc-enfusion-mcp-wiki-convert",
+        description="Convert a BI wiki XML export (Special:Export) into the offline wiki pages. The BI wiki "
+                    "pages of the output are replaced, the engine doc pages are kept, and the previous file "
+                    "is backed up first. Procedure: docs/data.md.")
+    parser.add_argument("export", type=Path, help="the export.xml saved from Special:Export")
+    parser.add_argument("out", type=Path, nargs="?", default=default_out,
+                        help=f"pages.json to update (default: {default_out})")
+    args = parser.parse_args(argv)
+    export, out = args.export, args.out
+    if not export.is_file():
+        parser.error(f"no such file: {export}")
     pages = parse_export(export)
     kept = []
     if out.is_file():

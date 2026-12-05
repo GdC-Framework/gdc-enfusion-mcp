@@ -84,3 +84,12 @@ def test_main_keeps_other_sources(tmp_path, monkeypatch):
     assert [(p["title"], p["source"]) for p in json.loads(out.read_text(encoding="utf-8"))] == \
         [("Engine", "enfusion"), ("P", "bistudio-wiki")]
     assert list((tmp_path / "backups").rglob("pages.json"))
+
+
+def test_cli_help_and_missing_export(tmp_path, capsys):
+    import pytest
+    for argv in (["--help"], [], [str(tmp_path / "missing.xml")]):
+        with pytest.raises(SystemExit) as exc:
+            wc.main(argv)
+        assert exc.value.code == (0 if argv == ["--help"] else 2)
+    assert "no such file" in capsys.readouterr().err

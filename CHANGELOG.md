@@ -2,7 +2,7 @@
 
 What changes in each released version. Planned work is in the [BACKLOG](BACKLOG.md).
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-06)
 
 First public version. Verified with Arma Reforger and Arma Reforger Tools **1.9.0.42**.
 

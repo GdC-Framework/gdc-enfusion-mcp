@@ -26,6 +26,7 @@ Fixes over the TS scraper:
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
@@ -383,12 +384,18 @@ def write(result: dict) -> None:
 
 
 def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="gdc-enfusion-mcp-api-scrape",
+        description="Build the Enforce API data (classes, enums, engine doc pages) from the documentation "
+                    "installed with Arma Reforger Tools and the game's scripts. Takes a few minutes; the "
+                    f"replaced files are backed up first. Output: {config.data_dir()}")
+    parser.add_argument("--dry-run", metavar="FILE", type=Path,
+                        help="write the result to FILE instead of replacing the data, to compare")
+    args = parser.parse_args(argv)
     result = scrape()
-    if "--dry-run" in argv:
-        out = Path(argv[argv.index("--dry-run") + 1]) if len(argv) > argv.index("--dry-run") + 1 else None
-        if out:
-            out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-            print("Dry run written to", out)
+    if args.dry_run:
+        args.dry_run.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        print("Dry run written to", args.dry_run)
         return 0
     write(result)
     return 0
