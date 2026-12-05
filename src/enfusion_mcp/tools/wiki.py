@@ -47,8 +47,11 @@ def load(path: str) -> tuple[WikiPage, ...]:
     p = Path(path)
     try:
         raw = json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError as e:
+        raise ToolError(f"No wiki data at {p}: {config.WIKI_HINT}. "
+                        "ENFUSION_DATA_DIR sets another data folder.") from e
     except (OSError, ValueError) as e:
-        raise ToolError(f"Wiki data not readable at {p} ({e}). Set ENFUSION_DATA_DIR.") from e
+        raise ToolError(f"Wiki data not readable at {p} ({e}).") from e
     return tuple(WikiPage(r["title"], r["source"], r["content"], r.get("url")) for r in raw)
 
 

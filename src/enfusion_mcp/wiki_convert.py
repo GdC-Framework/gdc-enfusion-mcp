@@ -1,7 +1,7 @@
 """Convert a MediaWiki XML export of the BI wiki (Arma Reforger namespace) into pages.json.
 
 Usage:
-    python -m enfusion_mcp.wiki_convert <export.xml> [<pages.json>]
+    enfusion-py-wiki-convert <export.xml> [<pages.json>]   (or python -m enfusion_mcp.wiki_convert)
 
 pages.json defaults to <ENFUSION_DATA_DIR>/wiki/pages.json. Pages of other sources
 already in pages.json (the engine docs) are kept; "bistudio-wiki" pages are replaced.
@@ -453,10 +453,15 @@ def main(argv: list[str]) -> int:
     if out.is_file():
         kept = [p for p in json.loads(out.read_text(encoding="utf-8")) if p.get("source") != "bistudio-wiki"]
         print(f"Backup of the previous pages.json: {backup([out], 'wiki_convert')}")
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(kept + pages, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"{len(pages)} BI wiki pages + {len(kept)} kept pages written to {out}")
     return 0
 
 
-if __name__ == "__main__":
+def cli() -> None:
     sys.exit(main(sys.argv[1:]))
+
+
+if __name__ == "__main__":
+    cli()

@@ -128,8 +128,11 @@ def load(data_dir: str) -> ApiIndex:
             classes += json.loads((api / name).read_text(encoding="utf-8"))
         groups = json.loads((api / "groups.json").read_text(encoding="utf-8"))
         enums = json.loads((api / "enums.json").read_text(encoding="utf-8")) if (api / "enums.json").is_file() else []
+    except FileNotFoundError as e:
+        raise ToolError(f"No API data in {api}: {config.API_SCRAPE_HINT}. "
+                        "ENFUSION_DATA_DIR sets another data folder.") from e
     except (OSError, ValueError) as e:
-        raise ToolError(f"API data not readable in {api} ({e}). Set ENFUSION_DATA_DIR.") from e
+        raise ToolError(f"API data not readable in {api} ({e}): {config.API_SCRAPE_HINT}.") from e
     return build(classes, groups, enums)
 
 

@@ -8,9 +8,18 @@ from pathlib import Path
 DEFAULT_GAME_PATH = r"C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger"
 
 
-# Wiki and API data, kept in this repository (data/wiki, data/api): produced by
-# `python -m enfusion_mcp.wiki_convert` and `python -m enfusion_mcp.api_scrape`.
-DEFAULT_DATA_DIR = str(Path(__file__).resolve().parents[2] / "data")
+# Wiki and API data are not shipped with the server (BI's content): each user generates them, in
+# <ENFUSION_DATA_DIR or %LOCALAPPDATA%/enfusion-py/data>/{api,wiki}, with enfusion-py-api-scrape
+# (docs of Arma Reforger Tools + game scripts) and enfusion-py-wiki-convert (a BI wiki export).
+API_SCRAPE_HINT = ("generate it with `enfusion-py-api-scrape` (or `python -m enfusion_mcp.api_scrape`): it reads "
+                   "the docs of Arma Reforger Tools and the game's scripts, in a few minutes")
+WIKI_HINT = ("`enfusion-py-api-scrape` adds the engine docs pages; the BI wiki pages come from a wiki export, "
+             "converted with `enfusion-py-wiki-convert <export.xml>`")
+
+
+def default_data_dir() -> Path:
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
+    return Path(base) / "enfusion-py" / "data"
 
 
 def game_path() -> Path:
@@ -24,5 +33,6 @@ def net_api() -> tuple[str, int]:
 
 
 def data_dir() -> Path:
-    """Scraped data directory holding wiki/ and api/ (ENFUSION_DATA_DIR overrides)."""
-    return Path(os.environ.get("ENFUSION_DATA_DIR", DEFAULT_DATA_DIR))
+    """Generated data directory holding api/ and wiki/ (ENFUSION_DATA_DIR overrides the default)."""
+    env = os.environ.get("ENFUSION_DATA_DIR")
+    return Path(env) if env else default_data_dir()

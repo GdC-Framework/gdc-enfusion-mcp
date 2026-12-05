@@ -88,3 +88,8 @@ def test_search_exact_title_first():
     assert [p.title for p in wiki.search(pages, "script  editor PLUGIN")][0] == "Script Editor Plugin"
     # Without an exact title, the score decides as before.
     assert wiki.search(pages, "script editor")[0].title == "Script Editor: Autocomplete Plugin"
+
+
+def test_missing_wiki_data_says_how_to_generate(tmp_path):
+    with pytest.raises(ToolError, match="enfusion-py-wiki-convert"):
+        wiki.load(str(tmp_path / "wiki" / "pages.json"))

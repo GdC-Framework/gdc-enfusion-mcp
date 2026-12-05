@@ -107,3 +107,16 @@ def test_real_api():
     idx = api.load(str(config.data_dir()))
     assert len(idx.classes) > 9000
     assert "Inheritance: BaseGameMode > SCR_BaseGameMode" in api.format_class(idx, "SCR_BaseGameMode", inherited_levels=0)
+
+
+def test_missing_api_data_says_how_to_generate(tmp_path):
+    with pytest.raises(ToolError, match="enfusion-py-api-scrape"):
+        api.load(str(tmp_path / "nothing"))
+
+
+def test_default_data_dir(tmp_path, monkeypatch):
+    monkeypatch.delenv("ENFUSION_DATA_DIR", raising=False)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    assert config.data_dir() == tmp_path / "enfusion-py" / "data"
+    monkeypatch.setenv("ENFUSION_DATA_DIR", str(tmp_path / "elsewhere"))
+    assert config.data_dir() == tmp_path / "elsewhere"

@@ -9,3 +9,6 @@ workbench-project/resourceDatabase.rdb
 workbench-project/.NavData/
 workbench-project/.EditorData/
 workbench-project/Scripts/WorkbenchGame/GDC_EnfusionMCP/
+
+# Generated data (BI content, not redistributed): %LOCALAPPDATA%/enfusion-py/data by default
+data/

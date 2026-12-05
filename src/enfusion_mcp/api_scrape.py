@@ -2,7 +2,7 @@
 and the script enums from the game's .pak files.
 
 Usage:
-    python -m enfusion_mcp.api_scrape [--dry-run]
+    enfusion-py-api-scrape [--dry-run <file>]   (or python -m enfusion_mcp.api_scrape)
 
 Inputs:
     <Tools>/Workbench/docs/EnfusionScriptAPI[Public]/html   engine API (+ Page_*.html tutorials)
@@ -370,6 +370,8 @@ def write(result: dict) -> None:
              api / "groups.json": result["groups"],
              api / "enums.json": result["enums"]}
     print("Backup:", backup(list(files) + [wiki], "api_scrape"))
+    api.mkdir(parents=True, exist_ok=True)
+    wiki.parent.mkdir(parents=True, exist_ok=True)
     for path, content in files.items():
         path.write_text(json.dumps(content, ensure_ascii=False, indent=1), encoding="utf-8")
     kept = []
@@ -392,5 +394,9 @@ def main(argv: list[str]) -> int:
     return 0
 
 
-if __name__ == "__main__":
+def cli() -> None:
     sys.exit(main(sys.argv[1:]))
+
+
+if __name__ == "__main__":
+    cli()
