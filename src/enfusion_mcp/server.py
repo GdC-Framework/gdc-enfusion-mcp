@@ -1,7 +1,7 @@
 """MCP server entry point.
 
 Each tool performs a single, well-defined and verifiable operation.
-Tools are registered by the block modules (see PLAN.md, blocks 1 to 5).
+Tools are registered by the modules of enfusion_mcp.tools, one per family.
 """
 
 from mcp.server.mcpserver import MCPServer

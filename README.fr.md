@@ -1,0 +1,125 @@
+# enfusion-py
+
+*[English](README.md) · Français*
+
+Serveur [MCP](https://modelcontextprotocol.io) en Python pour **Arma Reforger** et son moteur **Enfusion**. Il donne à une IA (Claude ou tout autre client MCP) un accès direct et vérifiable aux fichiers du jeu, aux mods, aux terrains, à la documentation et au Workbench, pour le modding et le mission making.
+
+Il est né d'un constat : sans lui, l'IA redécouvre à chaque session le format des `.pak` ou les pièges du Workbench, ou répond de mémoire. Avec lui, elle lit les vraies données de **votre** installation.
+
+## Principe : uniquement des services de base
+
+Chaque outil fait **une seule opération, bien définie et vérifiable** : lire un fichier du jeu, donner le GUID d'une ressource, lister les entités d'un calque, ajouter une entité avec sauvegarde. C'est l'IA qui les assemble, et cet assemblage reste visible dans la conversation. Il n'y a pas d'outil du type « créer un mod complet » : vous gardez la compréhension de ce qui se fait.
+
+- **Lecture et écriture séparées**, un outil par domaine.
+- **Sauvegarde avant toute écriture**, hors du mod : `%LOCALAPPDATA%\enfusion-py\backups\<horodatage>_<action>\`.
+- **Le Workbench n'est jamais tué.** Il n'est lancé (`wb_launch`) qu'à votre demande, et `wb_close` ne ferme qu'un Workbench lancé ainsi, comme la croix de sa fenêtre.
+- **Aucun contenu de Bohemia Interactive n'est redistribué** : la documentation de l'API et du wiki est générée sur votre poste (voir plus bas).
+
+## Prérequis
+
+- Windows, avec **Arma Reforger** et **Arma Reforger Tools** installés par Steam.
+- [`uv`](https://docs.astral.sh/uv/) (il installe lui-même le Python nécessaire), ou Python 3.12 et `pip`.
+- Un client MCP : [Claude Code](https://claude.com/claude-code), Claude Desktop, ou un autre.
+
+## Installation
+
+Avec `uv`, le serveur s'installe depuis ce dépôt, sans le cloner :
+
+```bash
+uv tool install git+https://github.com/<organisation>/enfusion-mcp-py
+```
+
+Cela installe trois commandes : `enfusion-mcp-py` (le serveur), `enfusion-py-api-scrape` et `enfusion-py-wiki-convert` (la préparation des données). Pour mettre à jour : `uv tool upgrade enfusion-mcp`.
+
+Puis déclarez le serveur dans votre client. Pour Claude Code, une fois pour tous vos projets :
+
+```bash
+claude mcp add --scope user enfusion-py -- enfusion-mcp-py
+```
+
+Pour un autre client, la configuration habituelle est :
+
+```json
+{ "mcpServers": { "enfusion-py": { "command": "enfusion-mcp-py" } } }
+```
+
+### Variables d'environnement (facultatives)
+
+| Variable | Rôle | Par défaut |
+|---|---|---|
+| `ENFUSION_GAME_PATH` | Dossier d'Arma Reforger | `C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger` |
+| `ENFUSION_WORKBENCH_PATH` | Dossier d'Arma Reforger Tools | `C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger Tools` |
+| `ENFUSION_DATA_DIR` | Données générées (API, wiki) | `%LOCALAPPDATA%\enfusion-py\data` |
+| `ENFUSION_BACKUP_DIR` | Sauvegardes | `%LOCALAPPDATA%\enfusion-py\backups` |
+| `ENFUSION_WORKBENCH_HOST`, `ENFUSION_WORKBENCH_PORT` | Net API du Workbench | `127.0.0.1`, `5775` |
+
+## Préparer les données de l'API et du wiki
+
+Les outils `api_*` et `wiki_*` lisent des données générées chez vous. Sans elles, ils répondent avec la commande à lancer.
+
+- **API Enforce** (classes, méthodes, enums) et pages de la doc du moteur, à partir de la doc installée avec les Tools et des scripts du jeu. Quelques minutes, à relancer après chaque mise à jour du jeu :
+
+  ```bash
+  enfusion-py-api-scrape
+  ```
+
+- **Wiki de la communauté BI** : à partir d'un export XML du wiki (*Special:Export*), que le site ne permet pas d'automatiser. La procédure est dans [docs/data.md](docs/data.md) :
+
+  ```bash
+  enfusion-py-wiki-convert chemin\vers\export.xml
+  ```
+
+## Préparer le Workbench (outils `wb_*`)
+
+Les outils `wb_*` pilotent le Workbench par sa **Net API**, avec des scripts Enforce qu'il faut installer dans le mod ouvert.
+
+1. Activer la Net API : *File > Options > General > Net API* (port 5775).
+2. Installer les scripts dans le mod sur lequel vous travaillez : demander à l'IA `wb_handlers_install` (ils vont dans `<mod>/Scripts/WorkbenchGame/GDC_EnfusionMCP/`).
+3. Ouvrir le Workbench **sur ce mod** (`wb_launch`, ou vous-même avec `-gproj <chemin du .gproj>`) : les scripts se compilent à l'ouverture du projet.
+4. **Avant de publier le mod, retirer les scripts** avec `wb_handlers_remove`. `mod_validate` signale des scripts oubliés, et `mod_build` refuse de construire tant qu'ils sont là.
+
+## Les outils
+
+| Domaine | Outils | Ce qu'ils font |
+|---|---|---|
+| Jeu de base | `game_browse`, `game_read`, `asset_search`, `game_resource` | Parcourir et lire les `.pak` du jeu (vue fusionnée de core, data et rally), chercher une ressource, convertir chemin ↔ GUID. |
+| Mods téléchargés | `addon_browse`, `addon_read`, `addon_search` | Lire les mods des profils Workbench et jeu ; « quels mods remplacent ce fichier ? ». |
+| Projets locaux | `project_browse`, `project_read`, `project_write`, `project_resource` | Lire et écrire les fichiers d'un mod en développement, avec sauvegarde ; références `{GUID}chemin`. |
+| Mod | `workshop_info`, `mod_validate`, `mod_build`, `server_config` | Identité et dépendances, contrôles sans build, build des données, config de serveur dédié de test. |
+| Textures | `texture_info`, `texture_export` | En-tête d'une `.edds`, export d'un mip en PNG pour la regarder. |
+| Terrain | `terrain_info`, `terrain_height`, `terrain_surface`, `terrain_surface_map`, `terrain_paint_shape`, `world_link` | Grille et matériaux, altitude, matériaux peints en un point ou sur une zone (PNG), peinture d'une forme, lien `enfusion://` qui ouvre le World Editor au-dessus d'un point. |
+| Documentation | `wiki_search`, `wiki_read`, `api_search`, `api_class`, `component_search` | Wiki hors ligne et API Enforce. |
+| Logs | `log_summary` | Résumé d'un `console.log` (client, serveur, Workbench) : versions, chronologie, erreurs regroupées. |
+| Workbench, gestion | `wb_status`, `wb_recent_projects`, `wb_handlers_install`, `wb_handlers_remove`, `wb_launch`, `wb_close` | État, scripts, lancement et fermeture. |
+| Workbench, lecture | `wb_state`, `wb_entities_list`, `wb_entity_get`, `wb_layers_list`, `wb_shape_points`, `wb_terrain_get`, `wb_script_editor_get`, `wb_localization_get` | Lire le monde ouvert et les éditeurs. |
+| Workbench, écriture | `wb_entity_create`, `wb_entity_delete`, `wb_entity_set`, `wb_component_set`, `wb_selection_set`, `wb_layers_set`, `wb_clipboard`, `wb_editor`, `wb_open_resource`, `wb_world_save`, `wb_prefab_create`, `wb_resource_register`, `wb_resource_rebuild`, `wb_reload`, `wb_script_editor_open`, `wb_localization_open`, `wb_localization_set`, `wb_localization_save` | Modifier le monde ouvert (annulable jusqu'à l'enregistrement), créer des prefabs, enregistrer des ressources, recharger les scripts, éditer les tables de traduction. |
+
+La description de chaque outil, que lit l'IA, détaille ses paramètres et ses garde-fous.
+
+## Limites connues
+
+- **Boîtes de dialogue du Workbench.** Une question posée par le Workbench (« Do you want to save changes? », autorisation de script…) bloque toute la Net API jusqu'à votre réponse. Aucune API ne dit si un monde a des modifications non enregistrées.
+- **`wb_reload(scripts="workbench")`** recharge aussi le monde ouvert : le Workbench demande alors d'enregistrer.
+- **`wb_clipboard duplicate`** passe par le presse-papiers et l'écrase.
+- **`wb_close`** ne ferme qu'un Workbench lancé par `wb_launch` ; un Workbench que vous avez ouvert, c'est à vous de le fermer.
+- **`terrain_paint_shape`** :
+  - n'écrit que Workbench fermé, et seulement sur des masques au format `R32_UINT` (terrains enregistrés avec le Workbench 1.9) ;
+  - **ne régénère pas la section `TMAT` des tuiles**, qui donne le bruit des pas : dans les blocs que l'outil indique, donnez un vrai coup de pinceau dans le Workbench, puis enregistrez. La végétation au sol, elle, suit bien la peinture.
+- **Mondes du jeu** : ils sont compilés en binaire (`EBIN`) dans les `.pak` et ne se lisent pas en texte. Les mondes des projets (format texte du Workbench 1.9) se lisent par leurs calques.
+- **Pages et fichiers longs** : `wiki_read` se lit par morceaux (`offset`) ; `game_read` et `addon_read` peuvent dépasser la limite de réponse sur les très gros scripts.
+
+## Documentation
+
+La documentation détaillée est en anglais.
+
+- [docs/formats.md](docs/formats.md) : formats de fichiers décodés (`.pak`, `.rdb`, `.edds`, terrain, format texte, `.layer`…).
+- [docs/workbench.md](docs/workbench.md) : le Workbench et sa Net API, ce qu'on a appris en direct.
+- [docs/data.md](docs/data.md) : génération des données de l'API et du wiki.
+- [docs/design.md](docs/design.md) : décisions de conception, pour les contributeurs.
+- [docs/maintenance.md](docs/maintenance.md) : tests, projet de test, routine après une mise à jour du jeu.
+- [docs/mcp-servers-survey.md](docs/mcp-servers-survey.md) : les autres serveurs MCP pour Arma Reforger.
+- [BACKLOG.md](BACKLOG.md) : travaux prévus et idées ; [CHANGELOG.md](CHANGELOG.md) : versions publiées.
+
+## Licence
+
+GPL v3 ou ultérieure. Crédit : **tanin69 / Grèce de canards**. Le projet est parti d'un portage en Python d'[enfusion-mcp](https://github.com/Articulated7/enfusion-mcp) (MIT), dont il garde quelques parties. Détails dans [LICENSING.md](LICENSING.md).

@@ -239,7 +239,7 @@ def register(server: MCPServer) -> None:
     ) -> str:
         """Write one file of a mod project with the given content. An existing file is backed up first;
         a change of line-ending style is reported. Does not register the file in Workbench. Files read by
-        Workbench (.layer, .et, .conf, .st) should follow Workbench's canonical form (see PLAN.md)."""
+        Workbench (.layer, .et, .conf, .st) should follow Workbench's canonical form (see docs/formats.md of enfusion-py)."""
         return write(project, path, content, create_directories)
 
     @server.tool(annotations=READ_ONLY)

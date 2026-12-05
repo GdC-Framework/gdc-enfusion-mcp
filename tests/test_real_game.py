@@ -16,7 +16,7 @@ def game():
 
 
 def test_reference_guid(game):
-    # Control reference from PLAN.md.
+    # Control reference from docs/formats.md.
     assert game.resource_name("Prefabs/World/Game/TimeAndWeatherManager.et") == \
         "{A3BAF78F6F03315B}Prefabs/World/Game/TimeAndWeatherManager.et"
 

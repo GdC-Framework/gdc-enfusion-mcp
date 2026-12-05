@@ -1,29 +1,29 @@
-# Scripts de mise au point (non installés)
+# Debug scripts (not installed)
 
-> **Attention.** `GDC_EMCP_WB_ExecuteAction` peut déclencher **n'importe quel menu** du Workbench, y compris supprimer ou enregistrer. Le Workbench ne demande aucune confirmation. Ne l'installez que pour une mise au point ponctuelle, sur un mod de test, et retirez-le ensuite.
+> **Warning.** `GDC_EMCP_WB_ExecuteAction` can trigger **any menu** of the Workbench, including deleting or saving. The Workbench asks for no confirmation. Only install it for a one-off debugging session, on a test mod, and remove it afterwards.
 
-Les scripts de ce dossier **ne sont pas** copiés par `wb_handlers_install`, qui ne prend que ceux de `../handlers/`. Ils servent ponctuellement à la mise au point du serveur, jamais en usage courant.
+The scripts in this folder are **not** copied by `wb_handlers_install`, which only takes those in `../handlers/`. They are occasionally used to debug the server, never in everyday use.
 
 ## `GDC_EMCP_WB_ExecuteAction.c`
 
-Il déclenche une action de menu du World Editor, désignée par son chemin, par exemple `Plugins,Settings,Reload WB Scripts`. Le 07/11/2026, il a servi à trouver le chemin exact du rechargement des scripts Workbench, repris ensuite par `wb_reload(scripts="workbench")`.
+It triggers a World Editor menu action, designated by its path, for example `Plugins,Settings,Reload WB Scripts`. On 07/11/2026, it was used to find the exact path for reloading the Workbench scripts, which `wb_reload(scripts="workbench")` then adopted.
 
-Il peut déclencher **n'importe quel** menu (tout sélectionner, supprimer, enregistrer…). C'est pourquoi l'outil `wb_execute_action` n'a pas été porté, et que ce script n'est pas installé avec les autres.
+It can trigger **any** menu (select all, delete, save…). This is why the `wb_execute_action` tool was not ported, and why this script is not installed with the others.
 
-**La protection est côté IA.** Avant chaque appel, Claude doit écrire un avertissement explicite, qui dit qu'il s'apprête à utiliser cette fonction, quel menu exact il va déclencher, pourquoi, et ce que ce menu peut modifier. Il doit ensuite demander une confirmation, et n'appeler la fonction qu'après un « oui » explicite de l'utilisateur, pour ce menu-là seulement. Un accord ne vaut ni pour un autre menu, ni pour une série. Cette règle figure dans le [`CLAUDE.md`](../../../../CLAUDE.md) de ce dépôt, qui ne vaut que quand Claude travaille dans ce dépôt. Si vous installez ce script pour l'utiliser depuis un autre projet, ajoutez la même règle aux consignes de votre IA (par exemple votre `CLAUDE.md` global).
+**The protection is on the AI side.** Before each call, Claude must write an explicit warning saying that it is about to use this function, which exact menu it will trigger, why, and what that menu can modify. It must then ask for confirmation, and only call the function after an explicit "yes" from the user, for that menu only. An agreement applies neither to another menu nor to a series. This rule is in this repository's [`CLAUDE.md`](../../../../CLAUDE.md), which only applies when Claude works in this repository. If you install this script to use it from another project, add the same rule to your AI's instructions (for example your global `CLAUDE.md`).
 
-Le Workbench, lui, n'arrête rien : il écrit seulement chaque demande et son résultat dans sa console (`[GDC_EnfusionMCP] ExecuteAction requested…`, puis `[GDC_EnfusionMCP] Action executed…`), pour qu'on puisse retrouver ce qui a été déclenché.
+The Workbench itself stops nothing: it only writes each request and its result to its console (`[GDC_EnfusionMCP] ExecuteAction requested…`, then `[GDC_EnfusionMCP] Action executed…`), so that what was triggered can be traced.
 
-### Utilisation
+### Usage
 
-1. Installer les scripts habituels dans le mod de test : `wb_handlers_install`.
-2. Copier **à la main** `GDC_EMCP_WB_ExecuteAction.c` dans `<mod>/Scripts/WorkbenchGame/GDC_EnfusionMCP/`.
-3. Lancer le Workbench sur ce mod. S'il tournait déjà avec les scripts GDC_EnfusionMCP chargés, `wb_reload(scripts="workbench")` suffit.
-4. Avertir l'utilisateur et obtenir sa confirmation (voir plus haut), puis appeler la fonction depuis Python :
+1. Install the usual scripts in the test mod: `wb_handlers_install`.
+2. Copy `GDC_EMCP_WB_ExecuteAction.c` **by hand** into `<mod>/Scripts/WorkbenchGame/GDC_EnfusionMCP/`.
+3. Launch the Workbench on that mod. If it was already running with the GDC_EnfusionMCP scripts loaded, `wb_reload(scripts="workbench")` is enough.
+4. Warn the user and get their confirmation (see above), then call the function from Python:
 
    ```python
    from enfusion_mcp.workbench.client import NetApi
    NetApi().handler("GDC_EMCP_WB_ExecuteAction", {"menuPath": "Plugins,Settings,Reload WB Scripts"})
    ```
 
-5. À la fin, retirer le tout avec `wb_handlers_remove`, qui supprime le dossier `GDC_EnfusionMCP` entier, ce script compris.
+5. At the end, remove everything with `wb_handlers_remove`, which deletes the whole `GDC_EnfusionMCP` folder, this script included.

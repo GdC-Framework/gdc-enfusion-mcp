@@ -1,14 +1,14 @@
 # enfusion-mcp-py
 
-Serveur MCP en Python pour Arma Reforger / Enfusion, portage du serveur TypeScript [`enfusion-mcp`](https://github.com/Articulated7/enfusion-mcp), dont l'auteur ne maintient plus le projet. Ces consignes s'adressent à Claude quand il travaille sur ce dépôt. Installation et usage : [README.md](README.md).
+Python MCP server for Arma Reforger / Enfusion. It started as a port of the TypeScript server [`enfusion-mcp`](https://github.com/Articulated7/enfusion-mcp) (no longer maintained by its author) and has become a separate project, greatly extended and built on its own rules. These instructions are for Claude when working on this repository. Installation and usage: [README.md](README.md).
 
-**Avant toute chose, lire [PLAN.md](PLAN.md)** : objectifs, périmètre, démarche, formats déjà décodés et état d'avancement.
+**Before anything else, read** the [README](README.md) (tools, known limits), the [BACKLOG](BACKLOG.md) (planned work) and, depending on the topic, the reference documentation in [docs/](docs/): [formats.md](docs/formats.md), [workbench.md](docs/workbench.md), [data.md](docs/data.md), [design.md](docs/design.md), [maintenance.md](docs/maintenance.md).
 
-## Règles du projet
+## Project rules
 
-- **Uniquement des services de base** : chaque outil fait une seule opération, bien définie et vérifiable. Pas d'outils abstraits du type « créer un mod ». L'utilisateur doit garder la compréhension de ce qui se fait.
-- Ajouter un outil à la fois, avec ses tests. Le valider sur les vraies données du jeu, et en direct dans le Workbench pour les outils `wb_*`.
-- Ne jamais réinventer un format déjà décrit dans PLAN.md : partir de ce qui est documenté.
-- Mettre à jour la section « État » de PLAN.md à la fin de chaque étape.
-- Les commentaires du code sont en anglais ; la documentation est en français.
-- **`GDC_EMCP_WB_ExecuteAction`** (`src/enfusion_mcp/workbench/debug/`) déclenche n'importe quel menu du Workbench. Avant **chaque** appel : écrire un avertissement explicite (« je m'apprête à utiliser GDC_EMCP_WB_ExecuteAction », le menu exact, la raison, ce qu'il peut modifier), demander une confirmation, et ne l'appeler qu'après un « oui » explicite, pour ce menu-là seulement. Jamais d'appel en série ni dans le même tour que la demande.
+- **Basic services only**: each tool does one well-defined, verifiable operation. No abstract tools such as "create a mod". The user must keep understanding what is being done.
+- Add one tool at a time, with its tests. Validate it on the real game data, and live in the Workbench for the `wb_*` tools.
+- Never reinvent a format already described in `docs/formats.md`, nor a Workbench behaviour described in `docs/workbench.md`: start from what is documented, and add what you discover.
+- At the end of each step: remove what is done from the BACKLOG, and note it in the "unreleased" section of the CHANGELOG. An idea coming from another project goes into the BACKLOG, under the matching theme, with the case that prompted it.
+- **Everything is written in English** (code, comments, documentation, BACKLOG, CHANGELOG), except `README.fr.md`, the French copy of the README: when the README changes, update both. Talk to the user in French.
+- **`GDC_EMCP_WB_ExecuteAction`** (`src/enfusion_mcp/workbench/debug/`) triggers any Workbench menu. Before **each** call: write an explicit warning ("I am about to use GDC_EMCP_WB_ExecuteAction", the exact menu, the reason, what it can modify), ask for confirmation, and only call it after an explicit "yes", for that menu only. Never in series, nor in the same turn as the request.

@@ -1,18 +1,18 @@
-# Licence
+# Licensing
 
-Copyright (c) 2025-2026 tanin69 / Grèce de canards. En cas de réutilisation, créditer **« tanin69 / Grèce de canards »**.
+Copyright (c) 2025-2026 tanin69 / Grèce de canards. When reusing, credit **"tanin69 / Grèce de canards"**.
 
-## Licence du serveur
+## Server license
 
-`enfusion-mcp-py` est un logiciel libre : vous pouvez le redistribuer et le modifier selon les termes de la **GNU General Public License** publiée par la Free Software Foundation, **version 3 ou (à votre choix) toute version ultérieure** (`GPL-3.0-or-later`). Il est fourni sans aucune garantie. Le texte complet, seul à faire foi, est dans [LICENSE](LICENSE).
+`enfusion-mcp-py` is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License** as published by the Free Software Foundation, **either version 3 of the License, or (at your option) any later version** (`GPL-3.0-or-later`). It comes without any warranty. The full text, which alone is authoritative, is in [LICENSE](LICENSE).
 
-Cela couvre tout le dépôt : le code Python, les scripts Enforce du Workbench (`src/enfusion_mcp/workbench/`), les tests et la documentation.
+This covers the whole repository: the Python code, the Workbench Enforce scripts (`src/enfusion_mcp/workbench/`), the tests and the documentation.
 
-Les scripts GDC_EnfusionMCP que `wb_handlers_install` copie dans un mod servent seulement pendant le travail dans le Workbench. `wb_handlers_remove` les retire avant publication : ils ne font jamais partie d'un mod publié, et la GPL n'impose donc rien aux mods des utilisateurs.
+The GDC_EnfusionMCP scripts that `wb_handlers_install` copies into a mod are only used while working in the Workbench. `wb_handlers_remove` removes them before publishing: they are never part of a published mod, so the GPL places no obligation on users' mods.
 
-## Code repris d'enfusion-mcp
+## Code taken from enfusion-mcp
 
-Ce serveur est un portage en Python du serveur TypeScript **enfusion-mcp**. Une partie du code en dérive, en particulier les scripts du Workbench (`src/enfusion_mcp/workbench/handlers/*.c`, repris du commit `02673e2`). Pour ces parties, la notice d'origine reste due :
+enfusion-py started as a Python port of the TypeScript server **enfusion-mcp**, during which many errors were fixed. It has since been greatly extended, following its own design rules (see [docs/design.md](docs/design.md)). Part of the code still derives from enfusion-mcp, in particular some of the Workbench scripts (`src/enfusion_mcp/workbench/handlers/*.c`, taken from commit `02673e2` and modified since). For those parts, the original notice still applies:
 
 ```
 MIT License
@@ -38,6 +38,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Contenu de Bohemia Interactive
+## Bohemia Interactive content
 
-Le serveur ne contient ni ne redistribue aucun contenu de Bohemia Interactive. Il lit, sur le poste de l'utilisateur, les fichiers du jeu et des Arma Reforger Tools qu'il a installés. Les données qu'il génère à partir d'eux (documentation de l'API, pages du wiki de la communauté) restent sur ce poste, dans `%LOCALAPPDATA%\enfusion-py\data`. Ce contenu appartient à Bohemia Interactive et reste soumis à ses propres conditions.
+The server neither contains nor redistributes any Bohemia Interactive content. It reads, on the user's machine, the files of the game and of the Arma Reforger Tools they installed. The data it generates from them (API documentation, community wiki pages) stays on that machine, in `%LOCALAPPDATA%\enfusion-py\data`. That content belongs to Bohemia Interactive and remains subject to its own terms.

@@ -1,6 +1,6 @@
 """Parser for Enfusion resource databases (resourceDatabase.rdb, versions 6 and 7).
 
-Layout (see PLAN.md, "Format resourceDatabase.rdb"):
+Layout (see docs/formats.md, "resourceDatabase.rdb"):
 
     "FORM"  u32BE size  "RDBC"
     u32LE version (6 or 7), u32LE total file size, u32LE unknown (0)

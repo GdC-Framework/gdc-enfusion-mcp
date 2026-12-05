@@ -1,6 +1,6 @@
 """Reader for Enfusion PAC1 archives (.pak).
 
-Layout (see PLAN.md, "Format .pak (PAC1)"):
+Layout (see docs/formats.md, ".pak archives"):
 
     "FORM"  u32BE size  "PAC1"
     then chunks, each: 4-byte tag, u32BE payload size, payload

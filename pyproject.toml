@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "enfusion-mcp"
 version = "0.1.0"
-description = "Serveur MCP en Python pour Arma Reforger / Enfusion (services de base)"
+description = "Python MCP server for Arma Reforger / Enfusion (basic services)"
 requires-python = ">=3.12"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE", "LICENSING.md"]
