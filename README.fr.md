@@ -39,13 +39,23 @@ Le plugin apporte :
 - **le serveur**, lancé par `uvx` à la version du plugin (le premier lancement le télécharge, environ 10 s). Ses outils s'appellent `mcp__plugin_gdc-enfusion-mcp_enfusion__<outil>` ;
 - **quatre *skills*** qui disent à Claude comment enchaîner les outils : `workbench-setup` (préparer le Workbench pour les outils `wb_*`), `terrain-painting` (peindre une forme, puis le coup de pinceau dans le Workbench), `data-setup` (données de l'API et du wiki), `mod-release` (contrôles, build et test avant de publier un mod). Claude les charge quand il en a besoin ; vous pouvez aussi les appeler, par exemple `/gdc-enfusion-mcp:terrain-painting`.
 
-Pour mettre à jour : `/plugin`, onglet *Marketplaces*, mettre à jour la marketplace (ou activer sa mise à jour automatique), puis le plugin. Avec le plugin, les commandes de préparation des données de la section suivante passent par `uvx` :
+Avec le plugin, les commandes de préparation des données de la section suivante passent par `uvx` :
 
 ```bash
 uvx --from git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.2.0 gdc-enfusion-mcp-api-scrape
 ```
 
 Ne déclarez pas en plus le serveur à la main (section suivante) : ses outils apparaîtraient en double.
+
+#### Mises à jour
+
+Le plugin fixe la version du serveur : **mettre à jour le plugin met aussi à jour le serveur**.
+
+- **Automatique (conseillé)** : `/plugin`, onglet *Marketplaces*, sélectionner `gdc-enfusion-mcp`, activer la mise à jour automatique. Elle est désactivée par défaut pour les marketplaces autres que celle d'Anthropic. Ensuite, dans une session interactive, dans les dix minutes qui suivent votre premier message, Claude Code rafraîchit la marketplace et met le plugin à jour. Quand `Plugin updated: gdc-enfusion-mcp · Run /reload-plugins to apply` s'affiche, tapez `/reload-plugins` ; sinon, la nouvelle version se charge au lancement suivant.
+- **À la main** : `/plugin`, onglet *Marketplaces*, `gdc-enfusion-mcp`, *Update marketplace* (cela met aussi le plugin à jour). Depuis un terminal : `claude plugin marketplace update gdc-enfusion-mcp`, puis `claude plugin update gdc-enfusion-mcp@gdc-enfusion-mcp`.
+- Les variables d'environnement `DISABLE_UPDATES`, `DISABLE_AUTOUPDATER` ou `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` coupent la mise à jour automatique (sauf si `FORCE_AUTOUPDATE_PLUGINS=1` est aussi défini).
+
+Pour être prévenu des nouvelles versions, quel que soit votre client : sur GitHub, *Watch* › *Custom* › *Releases* sur ce dépôt. Les changements sont décrits dans le [CHANGELOG](CHANGELOG.md).
 
 ### Autres clients MCP, ou sans le plugin
 
@@ -55,7 +65,7 @@ Avec `uv`, le serveur s'installe depuis ce dépôt, sans le cloner :
 uv tool install git+https://github.com/GdC-Framework/gdc-enfusion-mcp
 ```
 
-Cela installe trois commandes : `gdc-enfusion-mcp` (le serveur), `gdc-enfusion-mcp-api-scrape` et `gdc-enfusion-mcp-wiki-convert` (la préparation des données). Pour mettre à jour : `uv tool upgrade gdc-enfusion-mcp`.
+Cela installe trois commandes : `gdc-enfusion-mcp` (le serveur), `gdc-enfusion-mcp-api-scrape` et `gdc-enfusion-mcp-wiki-convert` (la préparation des données). Il n'y a pas de mise à jour automatique de cette façon : pour mettre à jour, `uv tool upgrade gdc-enfusion-mcp`, puis redémarrer le client (ou reconnecter le serveur). S'abonner aux versions du dépôt (plus haut) dit quand le faire.
 
 Puis déclarez le serveur dans votre client. Pour Claude Code, une fois pour tous vos projets :
 
