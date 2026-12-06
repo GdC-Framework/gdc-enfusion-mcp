@@ -7,7 +7,7 @@ Tools are registered by the modules of gdc_enfusion_mcp.tools, one per family.
 from mcp.server.mcpserver import MCPServer
 
 from gdc_enfusion_mcp import __version__
-from gdc_enfusion_mcp.tools import addon, api, game, logs, mod, project, terrain, terrain_paint, texture, validate, wb_admin, wb_assets, wb_read, wb_write, wiki
+from gdc_enfusion_mcp.tools import addon, addon_compare, api, game, logs, mod, mod_conflicts, project, terrain, terrain_paint, texture, validate, wb_admin, wb_assets, wb_read, wb_write, wiki
 
 INSTRUCTIONS = """\
 Basic services for Arma Reforger / Enfusion. Each tool does one operation; combine them yourself and keep \
@@ -33,6 +33,7 @@ def create_server() -> MCPServer:
     server = MCPServer(name="gdc-enfusion-mcp", version=__version__, instructions=INSTRUCTIONS)
     game.register(server)
     addon.register(server)
+    addon_compare.register(server)
     texture.register(server)
     terrain.register(server)
     terrain_paint.register(server)
@@ -41,6 +42,7 @@ def create_server() -> MCPServer:
     api.register(server)
     project.register(server)
     mod.register(server)
+    mod_conflicts.register(server)
     validate.register(server)
     wb_admin.register(server)
     wb_read.register(server)

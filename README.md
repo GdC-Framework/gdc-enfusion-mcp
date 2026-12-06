@@ -102,6 +102,7 @@ The skills of the Claude Code plugin are not available in other clients; the ser
 | `ENFUSION_WORKBENCH_PATH` | Arma Reforger Tools folder | `C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger Tools` |
 | `ENFUSION_DATA_DIR` | Generated data (API, wiki) | `%LOCALAPPDATA%\gdc-enfusion-mcp\data` |
 | `ENFUSION_BACKUP_DIR` | Backups | `%LOCALAPPDATA%\gdc-enfusion-mcp\backups` |
+| `ENFUSION_SNAPSHOT_DIR` | Copies of mods kept by `addon_snapshot` | `%LOCALAPPDATA%\gdc-enfusion-mcp\snapshots` |
 | `ENFUSION_WORKBENCH_HOST`, `ENFUSION_WORKBENCH_PORT` | Workbench Net API | `127.0.0.1`, `5775` |
 
 ## Preparing the API and wiki data
@@ -135,8 +136,9 @@ The `wb_*` tools drive the Workbench through its **Net API**, with Enforce scrip
 |---|---|---|
 | Base game | `game_browse`, `game_read`, `asset_search`, `game_resource` | Browse and read the game's `.pak` files (merged view of core, data and rally), search for a resource, convert path ↔ GUID. |
 | Downloaded mods | `addon_browse`, `addon_read`, `addon_search` | Read the mods of the Workbench and game profiles; "which mods override this file?". |
+| Mod updates | `addon_snapshot`, `addon_diff`, `addon_exposure` | Keep a copy of a mod before an update; compare two versions (files, script classes, GUIDs, dependencies, one file's diff); what a local project relies on in a mod. |
 | Local projects | `project_browse`, `project_read`, `project_write`, `project_resource` | Read and write the files of a mod in development, with backup; `{GUID}path` references. |
-| Mod | `workshop_info`, `mod_validate`, `mod_build`, `server_config` | Identity and dependencies, checks without building, data build, test dedicated server config. |
+| Mod | `workshop_info`, `mod_validate`, `mod_build`, `server_config`, `mod_conflicts` | Identity and dependencies, checks without building, data build, test dedicated server config, conflicts between the mods of a list in load order. |
 | Textures | `texture_info`, `texture_export` | Header of an `.edds`, export of one mip as PNG to look at it. |
 | Terrain | `terrain_info`, `terrain_height`, `terrain_surface`, `terrain_surface_map`, `terrain_paint_shape`, `world_link` | Grid and materials, height, painted materials at a point or over an area (PNG), painting a shape, `enfusion://` link that opens the World Editor above a point. |
 | Documentation | `wiki_search`, `wiki_read`, `api_search`, `api_class`, `component_search` | Offline wiki and Enforce API. |
@@ -157,6 +159,8 @@ Each tool's description, which the AI reads, details its parameters and safeguar
   - only writes with the Workbench closed, and only to masks in `R32_UINT` format (terrains saved with Workbench 1.9);
   - **does not regenerate the tiles' `TMAT` section**, which drives footstep sounds: in the blocks the tool reports, make a real brush stroke in the Workbench, then save. Ground vegetation does follow the painting.
 - **Game worlds** are compiled to binary (`EBIN`) inside the `.pak` files and cannot be read as text. Project worlds (Workbench 1.9 text format) are read through their layers.
+- **`addon_diff`** compares the content of text files only: binary files (textures, models, sounds) are compared by size, and a snapshot does not keep them. Classes are found by reading the scripts as text, not by compiling them.
+- **`mod_conflicts`** finds `super` calls by reading the scripts as text: a conditional call counts as a call. It only sees overrides inside `modded class` blocks.
 - **Long pages and files**: `wiki_read` reads in chunks (`offset`); `game_read` and `addon_read` can exceed the response limit on very large scripts.
 
 ## Documentation

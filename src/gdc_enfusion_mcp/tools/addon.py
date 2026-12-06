@@ -110,6 +110,18 @@ def select(mods: list[Mod], profile: Profile = "any") -> list[Mod]:
     return sorted(best.values(), key=lambda m: m.name.lower())
 
 
+def mod_folder(ref: str) -> Mod | None:
+    """A mod downloaded outside the profiles (an old version fetched from the Workshop, a candidate mod),
+    given by the absolute path of its folder; None when `ref` is not such a path."""
+    p = Path(ref.strip().strip('"'))
+    if not p.is_absolute() or not p.is_dir():
+        return None
+    m = _read_mod(p, "folder")
+    if m is None:
+        raise ToolError(f"{p}: no .gproj or no .pak archive, not a downloaded mod folder.")
+    return m
+
+
 def find_mod(mods: list[Mod], ref: str, profile: Profile = "any") -> tuple[Mod, list[Mod]]:
     """The mod named by `ref` (GUID, gproj ID, Workshop name or folder name) and its other copies."""
     r = ref.strip().strip("{}").lower()

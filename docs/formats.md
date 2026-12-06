@@ -158,3 +158,11 @@ Canonical form (saved by the Workbench): entries **sorted by identifier**; a cre
 ## `enfusion://` links
 
 `enfusion://WorldEditor/~<project ID>:<world .ent>;x,y,z;pitch,yaw,0` opens the World Editor on a world, camera at the given point (no `~<ID>:` prefix for a base game world; yaw 0 = north). `world_link` puts the camera 40 m above the ground and 30 m south of the point, facing north.
+
+## Mod load order
+
+`tools/mod_conflicts.py`. Checked against the `Loaded addons` lines of dedicated server logs for the GDC modset (about 60 mods).
+
+- **Order**: the order of the server's mod list (`game.mods`), each mod preceded by its dependencies not loaded yet, recursively, in the order of the `Dependencies` of its `.gproj`. The base game comes first.
+- **`modded class`**: the override of the last loaded mod runs first; `super` calls the previous one. An override that does not call `super` ends the chain: the overrides of the mods loaded before it never run.
+- **Same path in two mods**: prefabs, configs and layouts (`.et`, `.conf`, `.layout`, `.ct`) are written as property deltas over their parent and merged, so two mods only conflict where they set the same property of the same object differently; the last loaded wins. Other files (materials, particles, animation graphs, scripts...) are replaced whole by the last loaded mod.

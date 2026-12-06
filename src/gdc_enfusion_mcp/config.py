@@ -32,6 +32,15 @@ def net_api() -> tuple[str, int]:
     return os.environ.get("ENFUSION_WORKBENCH_HOST", "127.0.0.1"), int(os.environ.get("ENFUSION_WORKBENCH_PORT", "5775"))
 
 
+def snapshot_dir() -> Path:
+    """Kept copies of downloaded mods (addon_snapshot), outside the mods (ENFUSION_SNAPSHOT_DIR overrides)."""
+    env = os.environ.get("ENFUSION_SNAPSHOT_DIR")
+    if env:
+        return Path(env)
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
+    return Path(base) / "gdc-enfusion-mcp" / "snapshots"
+
+
 def data_dir() -> Path:
     """Generated data directory holding api/ and wiki/ (ENFUSION_DATA_DIR overrides the default)."""
     env = os.environ.get("ENFUSION_DATA_DIR")
