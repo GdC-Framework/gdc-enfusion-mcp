@@ -41,3 +41,22 @@ SOFTWARE.
 ## Bohemia Interactive content
 
 The server neither contains nor redistributes any Bohemia Interactive content. It reads, on the user's machine, the files of the game and of the Arma Reforger Tools they installed. The data it generates from them (API documentation, community wiki pages) stays on that machine, in `%LOCALAPPDATA%\gdc-enfusion-mcp\data`. That content belongs to Bohemia Interactive and remains subject to its own terms.
+
+Files obtained through the server, such as a texture exported as PNG by `texture_export` or a game file read with `game_read`, remain Bohemia Interactive content too. Use them to understand and build mods for Bohemia's games; do not redistribute them, nor use them outside Bohemia's games.
+
+## Interoperability
+
+The server exists to make modding Bohemia Interactive's games easier, which is the use the [Arma Reforger Tools EULA](https://store.steampowered.com/eula/1874910_eula_0) allows: "designing, developing, testing, and producing non-commercial game content for computer games developed by Us".
+
+How the file formats described in [docs/formats.md](docs/formats.md) were established:
+
+- **By observation only**: reading files that the user installed and is licensed to use (game, Tools, mods), and comparing them with what Workbench itself reads and writes. No Bohemia Interactive executable was decompiled or disassembled.
+- **Through official interfaces** for driving Workbench: its Net API and Enforce scripts, as Bohemia documents them.
+- **For interoperability**: so that a modder's tools can read and write the files their mods are made of. The server touches no online service and does not help cheating.
+
+The Arma Reforger and Arma Reforger Tools EULAs forbid reverse engineering the software, its files and its data, and state that they are "valid to the maximum extent permitted by law and nothing in it limits any of Your rights set by the applicable law". The applicable law is Czech, hence European Union law, under which:
+
+- a lawful user may observe, study or test how a program works to determine the ideas and principles behind it, while using it normally; a contract cannot exclude this ([Directive 2009/24/EC](https://eur-lex.europa.eu/eli/dir/2009/24/oj), articles 5(3) and 8);
+- the format of the data files used by a program is not protected by copyright as such, and observing a program to understand it does not infringe its license ([CJEU, SAS Institute, C-406/10, 2012](https://curia.europa.eu/juris/liste.jsf?num=C-406/10)).
+
+The documentation therefore describes formats, never Bohemia Interactive content. This section explains the project's approach; it is not legal advice. Questions or objections from Bohemia Interactive are welcome as an issue or by contacting Grèce de canards.

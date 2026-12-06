@@ -5,6 +5,7 @@ What changes in each released version. Planned work is in the [BACKLOG](BACKLOG.
 ## Unreleased
 
 - `CONTRIBUTING.md` and GitHub issue forms (bug report, tool idea or limitation).
+- LICENSING: an *Interoperability* section (how the formats were established, the EULA clauses and EU law), and a reminder that files obtained through the server remain Bohemia Interactive content.
 - README: how to get updates (plugin auto-update, manual update, GitHub release notifications).
 
 ## 0.2.0 (2026-12-06)
