@@ -127,8 +127,30 @@ class Catalog:
                     and other.guid not in self.addons:
                 self.given[other.guid] = other
 
+    def add_project(self, folder: Path) -> str | None:
+        """A local project given by the path of its folder (a .gproj, no .pak): read from its files, it wins
+        over every other copy. None when the folder is not one."""
+        if any(folder.glob("*.pak")):
+            return None
+        gproj = next(iter(sorted(folder.glob("*.gproj"))), None)
+        a = read_gproj(gproj) if gproj else None
+        if a is None:
+            return None
+        if not a.guid:
+            raise ToolError(f"{folder}: no GUID in its .gproj.")
+        a.kind = "local project"
+        self.addons[a.guid] = a
+        self.given.pop(a.guid, None)
+        self._sources.pop(a.guid, None)
+        return a.guid
+
     def resolve(self, ref: str) -> str:
         """GUID of a mod named by GUID, gproj ID, Workshop name, project title, folder name or folder path."""
+        p = Path(ref.strip().strip('"'))
+        if p.is_absolute() and p.is_dir():
+            guid = self.add_project(p)
+            if guid:
+                return guid
         folder = addon.mod_folder(ref)
         if folder:
             if not folder.guid:
@@ -380,8 +402,9 @@ def conflicts(mods: list[str] | None = None, server_config: str | None = None,
         entries = _server_mods(server_config)
         top = [g for g, _ in entries]
         listed_names = {g: n for g, n in entries}
-        origin = f"server config {server_config}" + (" + the given mods at the end" if mods else "")
-    top += [cat.resolve(r) for r in mods or []]
+        origin = f"server config {server_config}" + (" + the given mods (at the end, or in their place when listed)" if mods else "")
+    # A given mod already in the server list keeps its place there (its given copy is the one read)
+    top += [g for g in (cat.resolve(r) for r in mods or []) if g not in top]
 
     missing: dict[str, set[str]] = defaultdict(set)  # GUID -> who needs it
 
@@ -470,8 +493,8 @@ def conflicts(mods: list[str] | None = None, server_config: str | None = None,
 def register(server: MCPServer) -> None:
     @server.tool(annotations=READ_ONLY)
     def mod_conflicts(
-        mods: Annotated[list[str] | None, Field(description="Mods in list order (a server's mod list order): GUID, gproj ID, Workshop name, local project title, or the absolute path of a mod folder downloaded outside the profiles (the mod folders next to it are used for its dependencies). Their dependencies are added before each, as the game does.")] = None,
-        server_config: Annotated[str | None, Field(description="Path of a dedicated server config (game.mods) or of a bare {\"mods\": [...]} list. With mods too, they are added at the end of its list (a candidate mod).")] = None,
+        mods: Annotated[list[str] | None, Field(description="Mods in list order (a server's mod list order): GUID, gproj ID, Workshop name, local project title, the absolute path of a mod folder downloaded outside the profiles (the mod folders next to it are used for its dependencies), or the absolute path of a local project folder (a .gproj, no .pak; read from its files). Their dependencies are added before each, as the game does.")] = None,
+        server_config: Annotated[str | None, Field(description="Path of a dedicated server config (game.mods) or of a bare {\"mods\": [...]} list. With mods too, they are added at the end of its list (a candidate mod); one already in the list keeps its place.")] = None,
         families: Annotated[dict[str, list[str]] | None, Field(description="Mods made to work together, as {family: [name prefixes]}, e.g. {\"ACE\": [\"ACE \"], \"RHS\": [\"RHS - \"]}: conflicts inside one family are not reported.")] = None,
         profile: Annotated[Profile, Field(description="Which downloaded copy to read: any = the newest, workbench or game = that profile. A local project is always read from its folder.")] = "any",
         limit: Annotated[int, Field(ge=1, le=500, description="Maximum conflicts listed per kind.")] = 30,

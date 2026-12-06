@@ -15,6 +15,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from gdc_enfusion_mcp import config
 from gdc_enfusion_mcp.backup import backup
 
 EXE_NAME = "ArmaReforgerWorkbenchSteamDiag.exe"
@@ -67,10 +68,25 @@ def recent_projects() -> list[Path]:
     return [Path(m) for m in re.findall(r'FilePath\s+"([^"]+)"', text)]
 
 
+def local_projects() -> list[Path]:
+    """.gproj of the local projects: Workbench's recent projects first, then the projects found in the
+    ENFUSION_PROJECT_DIRS folders (each subfolder holding a .gproj, like the game's -addonsDir)."""
+    out = list(recent_projects())
+    for parent in config.project_parent_dirs():
+        if not parent.is_dir():
+            continue
+        for d in sorted(p for p in parent.iterdir() if p.is_dir()):
+            gproj = next(iter(sorted(d.glob("*.gproj"))), None)
+            if gproj and gproj not in out:
+                out.append(gproj)
+    return out
+
+
 def project_dirs() -> dict[str, Path]:
-    """Project ID (gproj ID, as GetLoadedProjects reports it) -> project directory, from the recent projects."""
+    """Project ID (gproj ID, as GetLoadedProjects reports it) -> project directory, from the local projects
+    (recent projects first)."""
     out: dict[str, Path] = {}
-    for gproj in recent_projects():
+    for gproj in local_projects():
         try:
             m = re.search(r'^\s*ID\s+"([^"]+)"', gproj.read_text(encoding="utf-8", errors="replace"), re.M)
         except OSError:

@@ -57,7 +57,7 @@ def known_addons() -> dict[str, Addon]:
 
     for gproj in sorted((config.game_path() / "addons").glob("*/*.gproj")):
         add(read_gproj(gproj), "base game")
-    for gproj in local.recent_projects():
+    for gproj in local.local_projects():
         if gproj.is_file():
             add(read_gproj(gproj), "local project")
     for profile in PROFILES:

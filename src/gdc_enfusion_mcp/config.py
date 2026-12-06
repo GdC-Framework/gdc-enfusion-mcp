@@ -32,6 +32,12 @@ def net_api() -> tuple[str, int]:
     return os.environ.get("ENFUSION_WORKBENCH_HOST", "127.0.0.1"), int(os.environ.get("ENFUSION_WORKBENCH_PORT", "5775"))
 
 
+def project_parent_dirs() -> list[Path]:
+    """Folders of local projects, like the game's -addonsDir: each subfolder holding a .gproj is a project
+    (ENFUSION_PROJECT_DIRS, folders separated by os.pathsep; none by default)."""
+    return [Path(p.strip()) for p in os.environ.get("ENFUSION_PROJECT_DIRS", "").split(os.pathsep) if p.strip()]
+
+
 def snapshot_dir() -> Path:
     """Kept copies of downloaded mods (addon_snapshot), outside the mods (ENFUSION_SNAPSHOT_DIR overrides)."""
     env = os.environ.get("ENFUSION_SNAPSHOT_DIR")

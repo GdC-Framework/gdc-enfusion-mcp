@@ -1,6 +1,7 @@
 """mod_conflicts on synthetic downloaded mods and a local project."""
 
 import json
+import os
 
 import pytest
 from mcp.client import Client
@@ -133,10 +134,59 @@ def test_candidate_folder_appended_to_server_config(env, tmp_path):
     write_mod(dl, "1234000000000007", "CandDep", {"Materials/M.emat": b"MatDep"})
     cand = next(dl.glob("Candidate_*"))
     out = mod_conflicts.conflicts([str(cand)], server_config=str(cfg))
-    assert "+ the given mods at the end" in out
+    assert "+ the given mods (at the end, or in their place when listed)" in out
     assert "   2. CandDep 1.0 [folder]  (brought by Candidate)" in out and "   3. Candidate 1.0 [folder]" in out
     assert "SCR_Char.Update: Candidate [no super] -> Lobby" in out and "never run: Lobby" in out
     assert "Materials/M.emat — replaced whole: Lobby < CandDep" in out
+
+
+def write_project(parent, guid, name, files, deps=(BASE,)):
+    d = parent / name
+    d.mkdir(parents=True)
+    dep_block = "".join(f' "{g}"' for g in deps)
+    (d / "addon.gproj").write_text(f'GameProject {{\n ID "{name}"\n GUID "{guid}"\n Dependencies {{{dep_block} }}\n}}\n',
+                                   encoding="utf-8")
+    for rel, data in files.items():
+        (d / rel).parent.mkdir(parents=True, exist_ok=True)
+        (d / rel).write_bytes(data)
+    return d
+
+
+FIX = "ABCD000000000008"
+FIX_FILES = {"Scripts/Game/Fix.c": b"modded class SCR_Char\n{\n\toverride void Update(float t)\n\t{\n\t}\n}\n"}
+
+
+def test_local_project_folder_keeps_its_place_in_the_server_list(env, tmp_path):
+    # A local project the Workbench has not opened lately: listed by the server, unknown until given by path
+    fix = write_project(tmp_path / "repo", FIX, "Fix", FIX_FILES, deps=(BASE, LOBBY))
+    cfg = tmp_path / "server.json"
+    cfg.write_text(json.dumps({"mods": [{"modId": LOBBY}, {"modId": FIX, "name": "Fix"}, {"modId": MED}]}),
+                   encoding="utf-8")
+    out = mod_conflicts.conflicts(server_config=str(cfg))
+    assert f"Not found on this machine (left out): {FIX} (Fix)" in out
+    out = mod_conflicts.conflicts([str(fix)], server_config=str(cfg))
+    assert "Not found" not in out and "in their place when listed" in out
+    assert "   2. Fix [local project]" in out and "   3. Medical 1.0 [workbench]" in out
+    assert "SCR_Char.Update: Medical [no super] -> Fix [no super] -> Lobby" in out
+
+
+def test_local_project_folder_not_a_project(env, tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(ToolError, match="not a downloaded mod folder"):
+        mod_conflicts.conflicts([str(empty)])
+
+
+def test_project_dirs_env(env, tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    write_project(repo, FIX, "Fix", FIX_FILES)
+    (repo / "NotAProject").mkdir()
+    monkeypatch.setenv("ENFUSION_PROJECT_DIRS", os.pathsep.join([str(tmp_path / "missing"), str(repo)]))
+    assert addons.known_addons()[FIX].kind == "local project"
+    assert local.project_dirs()["Fix"] == repo / "Fix"
+    assert local.project_dirs()["MyProj"] == tmp_path / "MyProj"  # the recent projects still come first
+    out = mod_conflicts.conflicts(["Fix", "Lobby"])
+    assert "   1. Fix [local project]" in out
 
 
 @pytest.mark.anyio

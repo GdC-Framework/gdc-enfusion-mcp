@@ -2,6 +2,11 @@
 
 What changes in each released version. Planned work is in the [BACKLOG](BACKLOG.md).
 
+## Unreleased
+
+- **Local projects beyond the recent projects**: `ENFUSION_PROJECT_DIRS` lists folders of local projects (each subfolder holding a `.gproj`, like the game's `-addonsDir`). Their projects are found in addition to the Workbench's recent projects, which the Workbench keeps short: by every tool that looks for local projects (`mod_conflicts`, `mod_validate`, `addon_diff` and `addon_exposure` for a project's dependencies, `project_*`). Case: GDC RL Fixes, listed by the GDC server, was left out by `mod_conflicts`.
+- **`mod_conflicts`**: `mods` also takes the path of a local project folder (a `.gproj`, no `.pak`), read from its files. A given mod already in the server list keeps its place there instead of being added at the end.
+
 ## 0.3.0 (2026-12-06)
 
 - **`mod_conflicts`**: conflicts between the mods of a list (given in order, or a server config's `game.mods`), in the load order the game resolves. Reports methods overridden in modded classes by several mods where one does not call `super` (the versions that never run, and the load order that keeps them all when only one skips `super`), properties set differently in the same prefab, config or layout, and files replaced whole by a later mod. Optional families of mods made to work together. Mods given with a server config are added at the end of its list, and a mod can be given by the path of a folder downloaded outside the profiles, the folders next to it serving as its dependencies (a candidate mod). Taken from the GDC modset supervision (GDC_AR_Mods).
