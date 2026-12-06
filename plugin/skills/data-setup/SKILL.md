@@ -10,8 +10,8 @@ The API documentation and the BI wiki belong to Bohemia Interactive, so gdc-enfu
 The commands come with the server. With the Claude Code plugin they are not on the PATH; run them through `uvx`, with the same version as the plugin's server:
 
 ```
-uvx --from git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.3.0 gdc-enfusion-mcp-api-scrape
-uvx --from git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.3.0 gdc-enfusion-mcp-wiki-convert <export.xml>
+uvx --from git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.3.1 gdc-enfusion-mcp-api-scrape
+uvx --from git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.3.1 gdc-enfusion-mcp-wiki-convert <export.xml>
 ```
 
 (With a `uv tool install`, the commands `gdc-enfusion-mcp-api-scrape` and `gdc-enfusion-mcp-wiki-convert` are on the PATH.) Both accept `--help`.

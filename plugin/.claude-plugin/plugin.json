@@ -1,6 +1,6 @@
 {
   "name": "gdc-enfusion-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Arma Reforger / Enfusion for Claude Code: the gdc-enfusion-mcp server (basic, verifiable tools on game files, mods, terrain, offline wiki and API, Workbench control) and skills explaining how to chain them. Requires uv on the PATH.",
   "author": { "name": "tanin69 / Grèce de canards" },
   "homepage": "https://github.com/GdC-Framework/gdc-enfusion-mcp",
@@ -10,7 +10,7 @@
   "mcpServers": {
     "enfusion": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.3.0", "gdc-enfusion-mcp"]
+      "args": ["--from", "git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.3.1", "gdc-enfusion-mcp"]
     }
   }
 }

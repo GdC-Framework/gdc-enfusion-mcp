@@ -2,7 +2,7 @@
 
 What changes in each released version. Planned work is in the [BACKLOG](BACKLOG.md).
 
-## Unreleased
+## 0.3.1 (2026-12-06)
 
 - **Local projects beyond the recent projects**: `ENFUSION_PROJECT_DIRS` lists folders of local projects (each subfolder holding a `.gproj`, like the game's `-addonsDir`). Their projects are found in addition to the Workbench's recent projects, which the Workbench keeps short: by every tool that looks for local projects (`mod_conflicts`, `mod_validate`, `addon_diff` and `addon_exposure` for a project's dependencies, `project_*`). Case: GDC RL Fixes, listed by the GDC server, was left out by `mod_conflicts`.
 - **`mod_conflicts`**: `mods` also takes the path of a local project folder (a `.gproj`, no `.pak`), read from its files. A given mod already in the server list keeps its place there instead of being added at the end.
