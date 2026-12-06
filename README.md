@@ -168,6 +168,7 @@ Each tool's description, which the AI reads, details its parameters and safeguar
 - [docs/maintenance.md](docs/maintenance.md): tests, test project, routine after a game update.
 - [docs/mcp-servers-survey.md](docs/mcp-servers-survey.md): the other MCP servers for Arma Reforger.
 - [BACKLOG.md](BACKLOG.md): planned work and ideas; [CHANGELOG.md](CHANGELOG.md): released versions.
+- [CONTRIBUTING.md](CONTRIBUTING.md): reporting a bug, proposing a tool, contributing code.
 
 ## License
 

@@ -170,6 +170,7 @@ La documentation détaillée est en anglais.
 - [docs/maintenance.md](docs/maintenance.md) : tests, projet de test, routine après une mise à jour du jeu.
 - [docs/mcp-servers-survey.md](docs/mcp-servers-survey.md) : les autres serveurs MCP pour Arma Reforger.
 - [BACKLOG.md](BACKLOG.md) : travaux prévus et idées ; [CHANGELOG.md](CHANGELOG.md) : versions publiées.
+- [CONTRIBUTING.md](CONTRIBUTING.md) (en anglais) : signaler un bug, proposer un outil, contribuer du code.
 
 ## Licence
 

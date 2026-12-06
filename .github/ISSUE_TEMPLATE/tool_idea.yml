@@ -1,0 +1,36 @@
+name: Tool idea or limitation
+description: A tool you missed, or a limit of an existing tool, met while modding or mission making.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The project only adds **basic services**: tools that each do one well-defined, verifiable operation (no "create a mod" tools). Ideas are judged on the real case that prompted them, so please describe it. Planned work is in the [BACKLOG](https://github.com/GdC-Framework/gdc-enfusion-mcp/blob/main/BACKLOG.md).
+  - type: textarea
+    id: case
+    attributes:
+      label: The case
+      description: What you were doing (mod, mission, terrain…), and what was missing or did not work.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: How you worked around it
+      description: Manual steps, a script, another tool… This often shows what the tool should do.
+    validations:
+      required: false
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed tool or change
+      description: The operation, its inputs and its answer. For an existing tool, which parameter or behaviour should change.
+    validations:
+      required: false
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to write it myself (see CONTRIBUTING.md).
+          required: false

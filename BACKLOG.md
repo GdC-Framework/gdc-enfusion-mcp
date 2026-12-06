@@ -4,10 +4,6 @@ Work to do and ideas, grouped by theme, with no imposed priority order. Each ide
 
 Many ideas come from work on the mods and missions of the Grèce de canards (GDC) community: the "cases" cited refer to those sessions.
 
-## Publication
-
-- **Welcoming contributors**: a `CONTRIBUTING.md` (project rules, tests, validating a tool on real data and live in Workbench) and issue templates (bug, tool idea with the case that prompted it).
-
 ## Terrain
 
 - **Decode the packed data of `TMAT`**, so that `terrain_paint_shape` regenerates that section (footstep sounds) instead of asking for a brush stroke in each affected block. See [docs/formats.md](docs/formats.md). Study material: a tile before painting, the same after painting by the tool, and the state re-saved by the Workbench with two recomputed blocks (kept by the maintainer); Arland, with simple blocks.

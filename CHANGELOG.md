@@ -2,6 +2,11 @@
 
 What changes in each released version. Planned work is in the [BACKLOG](BACKLOG.md).
 
+## Unreleased
+
+- `CONTRIBUTING.md` and GitHub issue forms (bug report, tool idea or limitation).
+- README: how to get updates (plugin auto-update, manual update, GitHub release notifications).
+
 ## 0.2.0 (2026-12-06)
 
 - **Claude Code plugin**: the repository is a marketplace (`/plugin marketplace add GdC-Framework/gdc-enfusion-mcp`). The plugin starts the server with `uvx` and adds four skills: `workbench-setup`, `terrain-painting`, `data-setup`, `mod-release`.

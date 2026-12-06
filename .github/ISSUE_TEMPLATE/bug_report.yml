@@ -1,0 +1,63 @@
+name: Bug report
+description: A tool gives a wrong result, an error, or blocks.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please remove anything private (paths with your name, server passwords) from what you paste.
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      description: The tool concerned, e.g. `terrain_paint_shape`, `wb_entity_set`, `mod_build`.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The parameters given to the tool, what you expected, and what you got (paste the tool's answer or error).
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The steps, and the data involved (base game file, mod and its Workshop ID, terrain, world).
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: gdc-enfusion-mcp version
+      description: Plugin version in `/plugin`, or `uv tool list`.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Arma Reforger and Tools version
+      placeholder: "1.9.0.42"
+    validations:
+      required: false
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client and installation
+      options:
+        - Claude Code with the plugin
+        - Claude Code, server installed by hand
+        - Codex
+        - Other MCP client
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines of the Workbench or game `console.log` (`log_summary` can summarise it), for `wb_*`, `mod_build` or server problems.
+      render: text
+    validations:
+      required: false
