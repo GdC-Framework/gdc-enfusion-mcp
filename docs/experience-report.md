@@ -2,7 +2,7 @@
 
 *Arma Reforger 1.9 · Workbench 1.9.0.42 · December 2026*
 
-A Python MCP server to work on Arma Reforger with Claude, or with any other MCP client. 61 tools.
+A Python MCP server to work on Arma Reforger with Claude, or with any other MCP client. 65 tools.
 
 ## Principles
 

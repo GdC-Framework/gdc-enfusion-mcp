@@ -42,7 +42,7 @@ The plugin brings:
 With the plugin, the data commands of the next section run through `uvx`:
 
 ```bash
-uvx --from git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.2.0 gdc-enfusion-mcp-api-scrape
+uvx --from git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.3.0 gdc-enfusion-mcp-api-scrape
 ```
 
 Do not also declare the server by hand (next section): its tools would appear twice.
