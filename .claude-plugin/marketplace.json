@@ -1,0 +1,12 @@
+{
+  "name": "gdc-enfusion-mcp",
+  "description": "Grèce de canards tools for Arma Reforger / Enfusion modding and mission making with Claude Code.",
+  "owner": { "name": "tanin69 / Grèce de canards" },
+  "plugins": [
+    {
+      "name": "gdc-enfusion-mcp",
+      "source": "./plugin",
+      "description": "The gdc-enfusion-mcp server (game files, mods, terrain, offline wiki and API, Workbench control) and skills explaining how to chain its tools."
+    }
+  ]
+}

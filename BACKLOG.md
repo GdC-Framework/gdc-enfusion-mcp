@@ -6,8 +6,7 @@ Many ideas come from work on the mods and missions of the Grèce de canards (GDC
 
 ## Publication
 
-- **Claude Code plugin**: preconfigured server (`.mcp.json`) and *skills* saying when and how to chain the tools (preparing the Workbench, painting a terrain then going over it with the brush, removing the scripts before publishing…). It is the only form that also carries usage instructions. Models: the plugins of MyckaelAutier and maxionice (see the [survey](docs/mcp-servers-survey.md)).
-- Possibly a Claude Desktop extension (`.mcpb`), double-click install, for mission makers who do not use Claude Code. First check that the format accepts a Python server launched by `uv`.
+- **Welcoming contributors**: a `CONTRIBUTING.md` (project rules, tests, validating a tool on real data and live in Workbench) and issue templates (bug, tool idea with the case that prompted it).
 
 ## Terrain
 
@@ -86,4 +85,5 @@ Many ideas come from work on the mods and missions of the Grèce de canards (GDC
 
 ## Dropped
 
+- Claude Desktop extension (`.mcpb`): GDC members all use Claude Code in VS Code, which the plugin covers (decided 06/12/2026).
 - Detecting duplicate components in a `.layer` (same class and same GUID several times in one entity): judged too rare. This defect does disconnect clients, though; it was seen once, probably caused by saving with Workbench 1.8 on 1.9 mods.

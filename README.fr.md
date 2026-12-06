@@ -18,10 +18,36 @@ Chaque outil fait **une seule opération, bien définie et vérifiable** : lire 
 ## Prérequis
 
 - Windows, avec **Arma Reforger** et **Arma Reforger Tools** installés par Steam.
-- [`uv`](https://docs.astral.sh/uv/) (il installe lui-même le Python nécessaire), ou Python 3.12 et `pip`.
-- Un client MCP : [Claude Code](https://claude.com/claude-code), Claude Desktop, ou un autre.
+- [`uv`](https://docs.astral.sh/uv/) (il installe lui-même le Python nécessaire) : `winget install --id=astral-sh.uv -e`, puis redémarrer VS Code pour qu'il trouve `uv` dans le PATH.
+- Un client MCP : [Claude Code](https://claude.com/claude-code) (extension VS Code ou terminal), ou un autre.
 
 ## Installation
+
+### Claude Code : le plugin
+
+Dans Claude Code (la zone de saisie de l'extension VS Code, ou le terminal) :
+
+```
+/plugin marketplace add GdC-Framework/gdc-enfusion-mcp
+/plugin install gdc-enfusion-mcp@gdc-enfusion-mcp
+```
+
+Avec Claude Code 2.1.275 ou plus récent, une seule commande suffit : `/plugin install gdc-enfusion-mcp --marketplace GdC-Framework/gdc-enfusion-mcp`.
+
+Le plugin apporte :
+
+- **le serveur**, lancé par `uvx` à la version du plugin (le premier lancement le télécharge, environ 10 s). Ses outils s'appellent `mcp__plugin_gdc-enfusion-mcp_enfusion__<outil>` ;
+- **quatre *skills*** qui disent à Claude comment enchaîner les outils : `workbench-setup` (préparer le Workbench pour les outils `wb_*`), `terrain-painting` (peindre une forme, puis le coup de pinceau dans le Workbench), `data-setup` (données de l'API et du wiki), `mod-release` (contrôles, build et test avant de publier un mod). Claude les charge quand il en a besoin ; vous pouvez aussi les appeler, par exemple `/gdc-enfusion-mcp:terrain-painting`.
+
+Pour mettre à jour : `/plugin`, onglet *Marketplaces*, mettre à jour la marketplace (ou activer sa mise à jour automatique), puis le plugin. Avec le plugin, les commandes de préparation des données de la section suivante passent par `uvx` :
+
+```bash
+uvx --from git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.2.0 gdc-enfusion-mcp-api-scrape
+```
+
+Ne déclarez pas en plus le serveur à la main (section suivante) : ses outils apparaîtraient en double.
+
+### Autres clients MCP, ou sans le plugin
 
 Avec `uv`, le serveur s'installe depuis ce dépôt, sans le cloner :
 
@@ -37,11 +63,26 @@ Puis déclarez le serveur dans votre client. Pour Claude Code, une fois pour tou
 claude mcp add --scope user gdc-enfusion-mcp -- gdc-enfusion-mcp
 ```
 
+Pour [Codex](https://developers.openai.com/codex/mcp) (la CLI et l'extension VS Code partagent la même configuration) :
+
+```bash
+codex mcp add gdc-enfusion-mcp -- gdc-enfusion-mcp
+```
+
+ou, dans `~/.codex/config.toml` :
+
+```toml
+[mcp_servers.gdc-enfusion-mcp]
+command = "gdc-enfusion-mcp"
+```
+
 Pour un autre client, la configuration habituelle est :
 
 ```json
 { "mcpServers": { "gdc-enfusion-mcp": { "command": "gdc-enfusion-mcp" } } }
 ```
+
+Les *skills* du plugin Claude Code ne sont pas disponibles dans les autres clients ; les instructions du serveur lui-même (des règles comme ne jamais lancer le Workbench sans demande), si.
 
 ### Variables d'environnement (facultatives)
 

@@ -2,6 +2,12 @@
 
 What changes in each released version. Planned work is in the [BACKLOG](BACKLOG.md).
 
+## 0.2.0 (2026-12-06)
+
+- **Claude Code plugin**: the repository is a marketplace (`/plugin marketplace add GdC-Framework/gdc-enfusion-mcp`). The plugin starts the server with `uvx` and adds four skills: `workbench-setup`, `terrain-painting`, `data-setup`, `mod-release`.
+- README: declaring the server in Codex (CLI and VS Code extension).
+- The server's instructions now carry the rules every client should follow: never start Workbench unprompted, `wb_close` limits, blocking dialogs, removing the handler scripts before publishing, backups, `world_link` with coordinates, issues for missing tools.
+
 ## 0.1.0 (2026-12-06)
 
 First public version. Verified with Arma Reforger and Arma Reforger Tools **1.9.0.42**.
