@@ -191,14 +191,17 @@ def register(server: MCPServer) -> None:
         name: Annotated[str, Field(description="Entity name.")],
         action: Annotated[Literal[tuple(ENTITY_ACTIONS)], Field(description=(  # type: ignore[valid-type]
             "move/rotate: value = 'x y z'; rename: value = new name; reparent: value = parent entity name; "
-            "set_property: prop = value; clear_property: prop back to its prefab/default value; "
+            "set_property: prop = value (a string list takes comma-separated values); "
+            "clear_property: prop back to its prefab/default value; "
             "add_array_item: value = class of the new object in array prop; remove_array_item: index in "
-            "array prop; set_object_class: value = new class of object prop."))],
+            "array prop; set_object_class: value = new class of object prop, created if still empty."))],
         value: Annotated[str, Field(description="New value (see action).")] = "",
         container: Annotated[str, Field(description="Path of the container holding prop, dot-separated "
-                                                    "(empty = the entity itself).")] = "",
+                                                    "(empty = the entity itself); name:index for an item of an "
+                                                    "object array, e.g. 'm_missionEvents:0.m_instructions:1'.")] = "",
         prop: Annotated[str, Field(description="Variable name, for the property and array actions.")] = "",
-        index: Annotated[int, Field(description="Array index (remove_array_item; add_array_item: -1 = end).")] = -1,
+        index: Annotated[int, Field(description="Array index (remove_array_item; add_array_item: -1 = end, "
+                                                "give the index in a nested array).")] = -1,
     ) -> str:
         """Change one thing on one entity of the open world (undoable until the world is saved)."""
         return entity_set(name, action, value, container, prop, index)

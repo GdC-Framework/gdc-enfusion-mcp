@@ -66,6 +66,7 @@ Any question asked by the Workbench blocks the Net API until a human answers:
 - `SaveEntityTemplate` refuses an entity placed in the world: it only works for the prefab open in prefab edit mode.
 - `RebuildResourceFile` requires a configuration (`PC`…); with an empty configuration, the build fails ("Cannot find metafile configuration"). The result can only be read in the console.
 - The localization editor is called **String Editor** in the interface (`LocalizationEditor` module in the API).
+- Object arrays: an item is reached with `new ContainerIdPathEntry(name, index)`; `wb_entity_set` writes it `name:index` in `container` (`m_missionEvents:0.m_instructions:1`). `addObjectArrayVariableMember` with index -1 worked for the first item of a nested array but not for the second: give the index. `ChangeObjectClass` returns false on an object property that is still null (a new event's `m_condition`, a spawner's `m_crewConfig`): `CreateObjectVariableMember(entity, path of the container, key, class)` creates it. A string array is set with `SetVariableValue` and comma-separated values. Checked on 06/12/2026 (TILW events, instructions and crew config).
 - Layers: the 1.9 API provides `CreateSubsceneLayer`, `SetActiveSubsceneLayer`, `RenameSubsceneFolder`, `DeleteSubsceneFolder`, `SetEntitySubsceneLayer`, `IsSubsceneLayerVisible`, but nothing to lock a layer.
 
 ## Closing the Workbench

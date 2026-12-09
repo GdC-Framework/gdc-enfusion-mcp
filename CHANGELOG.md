@@ -2,6 +2,10 @@
 
 What changes in each released version. Planned work is in the [BACKLOG](BACKLOG.md).
 
+## Unreleased
+
+- **`wb_entity_set`** reaches inside object arrays: in `container`, `name:index` targets one item (`m_missionEvents:0.m_instructions:1`), for every action, `add_array_item` on nested arrays included. `set_object_class` creates an object property that is still empty (a new TILW event's condition, a spawner's crew config) instead of failing. The description says how to fill a string list (comma-separated values with `set_property`). Update the installed scripts with `wb_handlers_install`.
+
 ## 0.3.1 (2026-12-06)
 
 - **Local projects beyond the recent projects**: `ENFUSION_PROJECT_DIRS` lists folders of local projects (each subfolder holding a `.gproj`, like the game's `-addonsDir`). Their projects are found in addition to the Workbench's recent projects, which the Workbench keeps short: by every tool that looks for local projects (`mod_conflicts`, `mod_validate`, `addon_diff` and `addon_exposure` for a project's dependencies, `project_*`). Case: GDC RL Fixes, listed by the GDC server, was left out by `mod_conflicts`.

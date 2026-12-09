@@ -77,6 +77,7 @@ class GDC_EMCP_WB_ModifyEntity : NetApiHandler
 
 	//------------------------------------------------------------------------------------------------
 	// Build a ContainerIdPathEntry array from a dot-separated path string.
+	// A part written "name:index" targets one item of an object array (e.g. "m_missionEvents:0.m_instructions:1").
 	// Returns null if the path is empty (meaning target the entity root).
 	static array<ref ContainerIdPathEntry> BuildPathEntries(string propertyPath)
 	{
@@ -88,7 +89,12 @@ class GDC_EMCP_WB_ModifyEntity : NetApiHandler
 		propertyPath.Split(".", pathParts, true);
 		for (int p = 0; p < pathParts.Count(); p++)
 		{
-			pathEntries.Insert(new ContainerIdPathEntry(pathParts[p]));
+			string part = pathParts[p];
+			int colon = part.IndexOf(":");
+			if (colon > 0)
+				pathEntries.Insert(new ContainerIdPathEntry(part.Substring(0, colon), part.Substring(colon + 1, part.Length() - colon - 1).ToInt()));
+			else
+				pathEntries.Insert(new ContainerIdPathEntry(part));
 		}
 		return pathEntries;
 	}
@@ -566,6 +572,9 @@ class GDC_EMCP_WB_ModifyEntity : NetApiHandler
 
 			api.BeginEntityAction("Set object class via NetAPI");
 			bool result = api.ChangeObjectClass(entSrc, pathEntries, req.value);
+			// An object property still null has no class to change: create it with the class instead
+			if (!result)
+				result = api.CreateObjectVariableMember(entSrc, BuildPathEntries(req.propertyPath), req.propertyKey, req.value);
 			api.EndEntityAction();
 
 			if (result)
@@ -576,7 +585,7 @@ class GDC_EMCP_WB_ModifyEntity : NetApiHandler
 			else
 			{
 				resp.status = "error";
-				resp.message = "ChangeObjectClass returned false — check class name";
+				resp.message = "ChangeObjectClass and CreateObjectVariableMember returned false — check class name and path";
 			}
 		}
 		else
