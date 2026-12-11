@@ -55,7 +55,7 @@ def running_processes() -> list[tuple[str, int]]:
 
 
 def profile_dir() -> Path:
-    return Path.home() / "Documents" / "My Games" / "ArmaReforgerWorkbench" / "profile"
+    return config.workbench_profile() / "profile"
 
 
 def recent_projects() -> list[Path]:

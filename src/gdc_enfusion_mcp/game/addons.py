@@ -18,8 +18,15 @@ from gdc_enfusion_mcp import config
 from gdc_enfusion_mcp.formats import enfusion_text
 from gdc_enfusion_mcp.workbench import local
 
-PROFILES = [Path.home() / "Documents" / "My Games" / "ArmaReforgerWorkbench" / "addons",
-            Path.home() / "Documents" / "My Games" / "ArmaReforger" / "addons"]
+# Tests set PROFILES; None means the Workbench and game profiles of config.
+PROFILES: list[Path] | None = None
+
+
+def profiles() -> list[Path]:
+    """addons/ folders of the Workbench and game profiles, in that order."""
+    if PROFILES is not None:
+        return PROFILES
+    return [config.workbench_profile() / "addons", config.game_profile() / "addons"]
 
 
 @dataclass
@@ -60,7 +67,7 @@ def known_addons() -> dict[str, Addon]:
     for gproj in local.local_projects():
         if gproj.is_file():
             add(read_gproj(gproj), "local project")
-    for profile in PROFILES:
+    for profile in profiles():
         if not profile.is_dir():
             continue
         for d in sorted(profile.iterdir()):

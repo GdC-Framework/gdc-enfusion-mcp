@@ -27,6 +27,46 @@ def game_path() -> Path:
     return Path(os.environ.get("ENFUSION_GAME_PATH", DEFAULT_GAME_PATH))
 
 
+def documents_dir() -> Path:
+    """The user's Documents folder as Windows knows it (FOLDERID_Documents), so a folder moved by
+    OneDrive or by hand is followed; ~/Documents elsewhere or if the lookup fails."""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        import uuid
+
+        class GUID(ctypes.Structure):
+            _fields_ = [("Data1", wintypes.DWORD), ("Data2", wintypes.WORD), ("Data3", wintypes.WORD),
+                        ("Data4", ctypes.c_ubyte * 8)]
+
+        fid = uuid.UUID("{FDD39AD0-238F-46AF-ADB4-6C85480369C7}")  # FOLDERID_Documents
+        guid = GUID(fid.fields[0], fid.fields[1], fid.fields[2], (ctypes.c_ubyte * 8)(*fid.bytes[8:]))
+        out = ctypes.c_wchar_p()
+        try:
+            shell32 = ctypes.windll.shell32
+            if shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(out)) == 0 and out.value:
+                return Path(out.value)
+        except (OSError, AttributeError):
+            pass
+        finally:
+            if out:
+                ctypes.windll.ole32.CoTaskMemFree(out)
+    return Path.home() / "Documents"
+
+
+def workbench_profile() -> Path:
+    """Workbench profile folder, holding addons/, logs/ and profile/
+    (ENFUSION_WORKBENCH_PROFILE overrides <Documents>/My Games/ArmaReforgerWorkbench)."""
+    env = os.environ.get("ENFUSION_WORKBENCH_PROFILE")
+    return Path(env) if env else documents_dir() / "My Games" / "ArmaReforgerWorkbench"
+
+
+def game_profile() -> Path:
+    """Game profile folder, holding addons/ (ENFUSION_GAME_PROFILE overrides <Documents>/My Games/ArmaReforger)."""
+    env = os.environ.get("ENFUSION_GAME_PROFILE")
+    return Path(env) if env else documents_dir() / "My Games" / "ArmaReforger"
+
+
 def net_api() -> tuple[str, int]:
     """Workbench Net API address (ENFUSION_WORKBENCH_HOST / ENFUSION_WORKBENCH_PORT override)."""
     return os.environ.get("ENFUSION_WORKBENCH_HOST", "127.0.0.1"), int(os.environ.get("ENFUSION_WORKBENCH_PORT", "5775"))

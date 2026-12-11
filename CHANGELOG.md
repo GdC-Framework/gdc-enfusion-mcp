@@ -4,6 +4,7 @@ What changes in each released version. Planned work is in the [BACKLOG](BACKLOG.
 
 ## Unreleased
 
+- **Profiles in a moved Documents folder** ([#1](https://github.com/GdC-Framework/gdc-enfusion-mcp/issues/1)): the Workbench and game profiles (recent projects, downloaded mods, logs) are looked for in the Documents folder Windows knows, which OneDrive can move to `%USERPROFILE%\OneDrive\Documents`, instead of always `%USERPROFILE%\Documents`. `ENFUSION_WORKBENCH_PROFILE` and `ENFUSION_GAME_PROFILE` set other profile folders. Reported by Migoyan.
 - **`wb_entity_set`** reaches inside object arrays: in `container`, `name:index` targets one item (`m_missionEvents:0.m_instructions:1`), for every action, `add_array_item` on nested arrays included. `set_object_class` creates an object property that is still empty (a new TILW event's condition, a spawner's crew config) instead of failing. The description says how to fill a string list (comma-separated values with `set_property`). Update the installed scripts with `wb_handlers_install`.
 
 ## 0.3.1 (2026-12-06)

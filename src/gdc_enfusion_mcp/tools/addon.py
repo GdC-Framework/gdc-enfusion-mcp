@@ -30,7 +30,7 @@ from gdc_enfusion_mcp.game.data import normalize
 from gdc_enfusion_mcp.tools.game import FILE_TYPES, MAX_READ_BYTES, READ_ONLY, SEARCH_TYPES, _ext, _format_size, _pattern_ext
 
 Profile = Literal["any", "workbench", "game"]
-PROFILE_NAMES = ("workbench", "game")  # same order as addons.PROFILES
+PROFILE_NAMES = ("workbench", "game")  # same order as addons.profiles()
 
 _GPROJ_GUID = re.compile(r'^\s*GUID\s+"([0-9A-Fa-f]{16})"', re.M)
 _GPROJ_ID = re.compile(r'^\s*ID\s+"([^"]*)"', re.M)
@@ -88,7 +88,7 @@ def _read_mod(folder: Path, profile: str) -> Mod | None:
 def all_mods() -> list[Mod]:
     """Every downloaded mod folder of both profiles."""
     out = []
-    for profile, root in zip(PROFILE_NAMES, addons.PROFILES):
+    for profile, root in zip(PROFILE_NAMES, addons.profiles()):
         if root.is_dir():
             for d in sorted(p for p in root.iterdir() if p.is_dir()):
                 m = _read_mod(d, profile)

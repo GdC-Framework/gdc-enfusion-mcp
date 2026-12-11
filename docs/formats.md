@@ -7,7 +7,7 @@ The matching code is in `src/gdc_enfusion_mcp/formats/`.
 ## Locations
 
 - Game data: `<Arma Reforger>\addons\{core,data,rally}\`. Each subfolder contains `*.pak` files, a `resourceDatabase.rdb` and a `.gproj`.
-- Workbench profile: `%USERPROFILE%\Documents\My Games\ArmaReforgerWorkbench\` (`addons\`, `logs\`, `profile\` folders). The game's: `…\My Games\ArmaReforger\`.
+- Workbench profile: `<Documents>\My Games\ArmaReforgerWorkbench\` (`addons\`, `logs\`, `profile\` folders). The game's: `…\My Games\ArmaReforger\`. `<Documents>` is the Windows known folder (`FOLDERID_Documents`), not always `%USERPROFILE%\Documents`: OneDrive can move it to `%USERPROFILE%\OneDrive\Documents`. The server reads it with `SHGetKnownFolderPath`; `ENFUSION_WORKBENCH_PROFILE` and `ENFUSION_GAME_PROFILE` override the profiles (a profile started with `-profile`, for example).
 - Downloaded mods: `<profile>\addons\<Name>_<GUID>\`, with a `ServerData.json` (name, version) and `.pak` files.
 
 ## `.pak` archives (PAC1)

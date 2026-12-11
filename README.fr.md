@@ -103,6 +103,8 @@ Les *skills* du plugin Claude Code ne sont pas disponibles dans les autres clien
 | `ENFUSION_DATA_DIR` | Données générées (API, wiki) | `%LOCALAPPDATA%\gdc-enfusion-mcp\data` |
 | `ENFUSION_BACKUP_DIR` | Sauvegardes | `%LOCALAPPDATA%\gdc-enfusion-mcp\backups` |
 | `ENFUSION_PROJECT_DIRS` | Dossiers de projets locaux, séparés par `;` (chaque sous-dossier qui contient un `.gproj` est un projet, comme avec le `-addonsDir` du jeu), trouvés en plus des projets récents du Workbench | aucun |
+| `ENFUSION_WORKBENCH_PROFILE` | Profil du Workbench (dossiers `addons`, `logs`, `profile`) | `<Documents>\My Games\ArmaReforgerWorkbench`, avec le dossier Documents que connaît Windows (déplacé par OneDrive, par exemple) |
+| `ENFUSION_GAME_PROFILE` | Profil du jeu (dossier `addons`) | `<Documents>\My Games\ArmaReforger` |
 | `ENFUSION_SNAPSHOT_DIR` | Copies de mods gardées par `addon_snapshot` | `%LOCALAPPDATA%\gdc-enfusion-mcp\snapshots` |
 | `ENFUSION_WORKBENCH_HOST`, `ENFUSION_WORKBENCH_PORT` | Net API du Workbench | `127.0.0.1`, `5775` |
 
