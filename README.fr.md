@@ -42,7 +42,7 @@ Le plugin apporte :
 Avec le plugin, les commandes de préparation des données de la section suivante passent par `uvx` :
 
 ```bash
-uvx --from git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.3.1 gdc-enfusion-mcp-api-scrape
+uvx --from git+https://github.com/GdC-Framework/gdc-enfusion-mcp@v0.3.2 gdc-enfusion-mcp-api-scrape
 ```
 
 Ne déclarez pas en plus le serveur à la main (section suivante) : ses outils apparaîtraient en double.
